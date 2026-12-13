@@ -1,0 +1,71 @@
+import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
+import { Check, Copy, Link2, Share2 } from 'lucide-react'
+import { buildShareLink } from '@/lib/share'
+import { formatCode } from '@/lib/loc'
+import { GhostButton } from './ui'
+
+/** Shows a lì xì code and its share link (the secret travels in the #fragment only). */
+export function CodeCard({ id, secret }: { id: bigint; secret: string }) {
+  const code = formatCode(id, secret)
+  const [link, setLink] = useState<string>()
+  const [copied, setCopied] = useState<'code' | 'link' | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    void buildShareLink('/').then((base) => {
+      if (alive) setLink(`${base}#${code}`)
+    })
+    return () => {
+      alive = false
+    }
+  }, [code])
+
+  const copy = async (kind: 'code' | 'link', text: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(kind)
+      toast.success(kind === 'code' ? 'Đã chép mã lì xì' : 'Đã chép link')
+      setTimeout(() => setCopied(null), 1600)
+    } catch {
+      toast.error('Không chép được, hãy bôi đen và chép thủ công.')
+    }
+  }
+
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+
+  return (
+    <div className="space-y-3">
+      <div className="rounded-2xl bg-ink px-4 py-4 text-center">
+        <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-gold-200">Mã lì xì</p>
+        <p className="mt-1 select-all break-all font-mono text-lg font-bold tracking-wider text-cream-50">{code}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <GhostButton onClick={() => void copy('code', code)}>
+          {copied === 'code' ? <Check size={16} /> : <Copy size={16} />}
+          Chép mã
+        </GhostButton>
+        <GhostButton disabled={!link} onClick={() => link && void copy('link', link)}>
+          {copied === 'link' ? <Check size={16} /> : <Link2 size={16} />}
+          Chép link
+        </GhostButton>
+      </div>
+      {canShare && link && (
+        <GhostButton
+          className="w-full"
+          onClick={() => {
+            void navigator
+              .share({ title: 'Lộc Lá', text: 'Bạn có một bao lì xì USDC!', url: link })
+              .catch(() => undefined)
+          }}
+        >
+          <Share2 size={16} />
+          Gửi cho bạn bè
+        </GhostButton>
+      )}
+      <p className="text-xs text-ink-soft">
+        Ai có mã này đều nhận được lộc, nên hãy chỉ gửi cho người bạn muốn tặng.
+      </p>
+    </div>
+  )
+}

@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: 'Be Vietnam Pro', sans-serif;
+  color: #3b0f18;
+  background-color: #fff4de;
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(255, 159, 174, 0.45), transparent 38%),
+    radial-gradient(circle at 92% 18%, rgba(255, 207, 62, 0.4), transparent 34%),
+    radial-gradient(circle at 70% 96%, rgba(20, 165, 143, 0.22), transparent 40%);
+  background-attachment: fixed;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+input,
+textarea,
+button {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid #14a58f;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
