@@ -1,6 +1,7 @@
 import { BaseError, ContractFunctionRevertedError, UserRejectedRequestError, type Address } from 'viem'
 import { arcTestnet } from 'viem/chains'
 import { getUsdc } from '@/onchain-facts'
+import type { Dict } from '@/i18n/dicts'
 import { locLaAbi } from './locla-abi'
 
 export { locLaAbi }
@@ -43,42 +44,32 @@ export function envelopeStatus(env: Envelope, nowSec = Math.floor(Date.now() / 1
   return 'active'
 }
 
-const MESSAGES: Record<string, string> = {
-  EnvelopeNotFound: 'Không tìm thấy bao lì xì này. Kiểm tra lại mã nhé.',
-  AlreadyClaimed: 'Ví này đã nhận bao này rồi.',
-  EnvelopeExpired: 'Bao lì xì đã hết hạn.',
-  NoSlotsRemaining: 'Bao lì xì đã được nhận hết.',
-  AlreadyRefunded: 'Bao này đã được hoàn tiền.',
-  InvalidSignature: 'Mã không khớp với bao lì xì này.',
-  InvalidSeed: 'Mã không khớp với bao lì xì này.',
-  NotCreator: 'Chỉ người tạo bao mới hoàn tiền được.',
-  EnvelopeNotExpired: 'Chưa hết hạn nên chưa hoàn tiền được.',
-  NothingToRefund: 'Không còn tiền để hoàn.',
-  InsufficientAmount: 'Mỗi suất cần tối thiểu 0.01 USDC.',
-  InvalidSlots: 'Số suất phải từ 1 đến 500.',
-  InvalidExpiry: 'Hạn dùng không hợp lệ (tối đa 365 ngày).',
-  BlessingTooLong: 'Lời chúc quá dài (tối đa 120 byte).',
-}
-
-export function friendlyError(err: unknown): string {
+export function friendlyError(err: unknown, errors: Dict['errors']): string {
   if (err instanceof BaseError) {
-    if (err.walk((e) => e instanceof UserRejectedRequestError)) return 'Bạn đã huỷ yêu cầu trong ví.'
+    if (err.walk((e) => e instanceof UserRejectedRequestError)) return errors.rejected
     const revert = err.walk((e) => e instanceof ContractFunctionRevertedError)
     if (revert instanceof ContractFunctionRevertedError) {
       const name = revert.data?.errorName
-      if (name && MESSAGES[name]) return MESSAGES[name]
+      if (name && name in errors && name !== 'rejected' && name !== 'generic') {
+        return errors[name as keyof Dict['errors']]
+      }
     }
     return err.shortMessage
   }
-  return err instanceof Error ? err.message : 'Có lỗi xảy ra, thử lại nhé.'
+  return err instanceof Error ? err.message : errors.generic
+}
+
+/** Human-readable expiry for an envelope created now with the given lifetime. */
+export function expiryLabel(days: number, locale: string): string {
+  return formatDate(BigInt(Math.floor(Date.now() / 1000) + days * 86_400), locale)
 }
 
 export function shortAddress(addr: string): string {
   return `${addr.slice(0, 6)}...${addr.slice(-4)}`
 }
 
-export function formatDate(sec: bigint): string {
-  return new Date(Number(sec) * 1000).toLocaleString('vi-VN', {
+export function formatDate(sec: bigint, locale: string): string {
+  return new Date(Number(sec) * 1000).toLocaleString(locale, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

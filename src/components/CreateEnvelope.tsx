@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { erc20Abi, parseEventLogs } from 'viem'
-import { useAccount, usePublicClient, useWriteContract } from 'wagmi'
+import { useAccount, usePublicClient, useSwitchChain, useWriteContract } from 'wagmi'
 import { useModal } from 'connectkit'
 import { toast } from 'sonner'
 import { ExternalLink, Equal, PartyPopper, Shuffle } from 'lucide-react'
@@ -13,29 +13,46 @@ import {
   MODE_LUCKY,
   USDC_ADDRESS,
   USDC_DECIMALS,
+  expiryLabel,
   friendlyError,
   locLaAbi,
 } from '@/lib/locla'
 import { deriveKeys, generateSecret, saveSecret } from '@/lib/loc'
 import { useUsdc } from '@/hooks/useUsdc'
+import { useI18n } from '@/i18n/context'
 import { EnvelopeArt } from './EnvelopeArt'
 import { CodeCard } from './CodeCard'
-import { Card, Chip, GhostButton, Label, PrimaryButton, inputClass } from './ui'
+import {
+  Card,
+  Chip,
+  FieldError,
+  GhostButton,
+  Label,
+  PreviewRows,
+  PrimaryButton,
+  Steps,
+  inputClass,
+  inputInvalidClass,
+  type StepItem,
+} from './ui'
 
-const BLESSINGS = ['Vạn sự như ý', 'An khang thịnh vượng', 'Tiền vô như nước', 'Năm mới bình an']
 const MIN_PER_SLOT = 10_000n
 
 type Stage = 'idle' | 'approving' | 'creating'
+type Field = 'amount' | 'slots' | 'blessing'
 
 interface Created {
   id: bigint
   secret: string
   txHash: `0x${string}`
+  blessing: string
 }
 
 export function CreateEnvelope() {
+  const { t, locale } = useI18n()
   const { address, chainId, isConnected } = useAccount()
   const { setOpen } = useModal()
+  const { switchChain, isPending: switching } = useSwitchChain()
   const publicClient = usePublicClient({ chainId: CHAIN_ID })
   const { writeContractAsync } = useWriteContract()
   const { balance, allowance, refetch } = useUsdc()
@@ -44,9 +61,16 @@ export function CreateEnvelope() {
   const [slots, setSlots] = useState('5')
   const [mode, setMode] = useState<number>(MODE_EQUAL)
   const [days, setDays] = useState(7)
-  const [blessing, setBlessing] = useState(BLESSINGS[0])
+  // A preset blessing follows the active language; typing switches to custom text.
+  const [blessingIdx, setBlessingIdx] = useState<number | null>(0)
+  const [customBlessing, setCustomBlessing] = useState('')
   const [stage, setStage] = useState<Stage>('idle')
+  const [needsApproval, setNeedsApproval] = useState(false)
   const [created, setCreated] = useState<Created | null>(null)
+  const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({})
+  const [submitted, setSubmitted] = useState(false)
+
+  const blessing = blessingIdx !== null ? t.create.blessings[blessingIdx] : customBlessing
 
   const total = useMemo(() => {
     try {
@@ -58,25 +82,41 @@ export function CreateEnvelope() {
   }, [amount])
 
   const slotsN = Number(slots)
-  const slotsValid = Number.isInteger(slotsN) && slotsN >= 1 && slotsN <= 500
+  const slotsValid = slots !== '' && Number.isInteger(slotsN) && slotsN >= 1 && slotsN <= 500
   const blessingBytes = new TextEncoder().encode(blessing).length
   const minTotal = slotsValid ? Amount.fromRaw(BigInt(slotsN) * MIN_PER_SLOT, USDC_DECIMALS) : null
 
-  let problem: string | null = null
-  if (!total) problem = 'Nhập số tiền hợp lệ.'
-  else if (!slotsValid) problem = 'Số suất từ 1 đến 500.'
-  else if (minTotal && total.lt(minTotal)) problem = `Cần tối thiểu ${minTotal.toFixed(2)} USDC cho ${slotsN} suất (0.01 mỗi suất).`
-  else if (blessingBytes > 120) problem = 'Lời chúc quá dài (tối đa 120 byte).'
-  else if (balance && total.gt(balance)) problem = 'Số dư USDC không đủ.'
+  const errors: Record<Field, string | null> = {
+    amount: !total
+      ? t.create.errAmount
+      : minTotal && total.lt(minTotal)
+        ? t.create.errMin(minTotal.toFixed(2), slotsN)
+        : balance && total.gt(balance)
+          ? t.create.errBalance(balance.toFixed(2))
+          : null,
+    slots: slotsValid ? null : t.create.errSlots,
+    blessing: blessingBytes > 120 ? t.create.errBlessing : null,
+  }
+  const shown = (f: Field) => (touched[f] || submitted ? errors[f] : null)
+  const touch = (f: Field) => () => setTouched((prev) => ({ ...prev, [f]: true }))
+  const firstError = (['amount', 'slots', 'blessing'] as const).find((f) => errors[f])
 
   const busy = stage !== 'idle'
   const wrongChain = isConnected && chainId !== CHAIN_ID
 
   const submit = async () => {
     if (!isConnected || !address) return setOpen(true)
-    if (!LOCLA_ADDRESS || !publicClient || !total || problem) return
+    if (wrongChain) return switchChain({ chainId: CHAIN_ID })
+    if (!LOCLA_ADDRESS || !publicClient) return
+    setSubmitted(true)
+    if (firstError || !total) {
+      document.getElementById(firstError ?? 'amount')?.focus()
+      return
+    }
     try {
-      if (!allowance || allowance.lt(total)) {
+      const approve = !allowance || allowance.lt(total)
+      setNeedsApproval(approve)
+      if (approve) {
         setStage('approving')
         const approveHash = await writeContractAsync({
           address: USDC_ADDRESS,
@@ -86,7 +126,7 @@ export function CreateEnvelope() {
           chainId: CHAIN_ID,
         })
         const approveReceipt = await publicClient.waitForTransactionReceipt({ hash: approveHash })
-        if (approveReceipt.status !== 'success') throw new Error('Cấp quyền USDC thất bại.')
+        if (approveReceipt.status !== 'success') throw new Error(t.create.approveFailed)
       }
 
       setStage('creating')
@@ -101,19 +141,25 @@ export function CreateEnvelope() {
         chainId: CHAIN_ID,
       })
       const receipt = await publicClient.waitForTransactionReceipt({ hash })
-      if (receipt.status !== 'success') throw new Error('Tạo bao lì xì thất bại.')
+      if (receipt.status !== 'success') throw new Error(t.create.createFailed)
 
       const [event] = parseEventLogs({ abi: locLaAbi, eventName: 'EnvelopeCreated', logs: receipt.logs })
-      if (!event) throw new Error('Không đọc được mã bao lì xì từ giao dịch.')
+      if (!event) throw new Error(t.create.noEvent)
       saveSecret(address, event.args.id, secret)
-      setCreated({ id: event.args.id, secret, txHash: hash })
-      toast.success('Bao lì xì đã sẵn sàng!')
+      setCreated({ id: event.args.id, secret, txHash: hash, blessing: blessing.trim() })
+      toast.success(t.create.readyToast)
       void refetch()
     } catch (err) {
-      toast.error(friendlyError(err))
+      toast.error(friendlyError(err, t.errors))
     } finally {
       setStage('idle')
     }
+  }
+
+  const reset = () => {
+    setCreated(null)
+    setSubmitted(false)
+    setTouched({})
   }
 
   if (created) {
@@ -121,53 +167,75 @@ export function CreateEnvelope() {
       <Card className="space-y-5">
         <div className="relative pt-6">
           <EnvelopeArt open>
-            <p className="text-xs font-bold uppercase tracking-[0.08em] text-lixi-700">Đã nạp</p>
+            <p className="text-xs font-bold uppercase tracking-[0.08em] text-lixi-700">{t.create.deposited}</p>
             <p className="font-display text-3xl font-extrabold tabular-nums text-lixi-700">
               {total?.toFixed(2)} <span className="text-base">USDC</span>
             </p>
-            <p className="mt-1 line-clamp-2 text-xs font-medium text-ink">{blessing}</p>
+            <p className="mt-1 line-clamp-2 text-xs font-medium text-ink">{created.blessing}</p>
           </EnvelopeArt>
         </div>
-        <div className="pt-10">
+        <div className="pt-10" role="status">
           <h2 className="mb-3 flex items-center gap-2 font-display text-xl font-extrabold text-ink">
-            <PartyPopper size={20} className="text-lixi-500" />
-            Bao lì xì đã sẵn sàng
+            <PartyPopper size={20} aria-hidden className="text-lixi-500" />
+            {t.create.ready}
           </h2>
           <CodeCard id={created.id} secret={created.secret} />
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <GhostButton onClick={() => setCreated(null)}>Tạo bao khác</GhostButton>
+          <GhostButton onClick={reset}>{t.create.packAnother}</GhostButton>
           <a
             href={buildTxExplorerUrl(CHAIN_ID, created.txHash)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-jade-600 underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-jade-700 underline-offset-4 hover:underline"
           >
-            Xem giao dịch <ExternalLink size={14} />
+            {t.common.viewTx} <ExternalLink size={14} aria-hidden />
+            <span className="sr-only">{t.common.newTab}</span>
           </a>
         </div>
       </Card>
     )
   }
 
+  const steps: StepItem[] = [
+    ...(needsApproval
+      ? [{ label: t.create.stepApprove, state: stage === 'approving' ? 'active' : 'done' } as StepItem]
+      : []),
+    { label: t.create.stepCreate, state: stage === 'creating' ? 'active' : 'todo' },
+  ]
+
+  const perSlot =
+    total && slotsValid && minTotal && total.gte(minTotal)
+      ? mode === MODE_EQUAL
+        ? `${total.div(BigInt(slotsN)).toFixed(2)} USDC`
+        : t.create.perSlotLucky
+      : '-'
+  const willApprove = !allowance || !total || allowance.lt(total)
+
   return (
     <Card className="space-y-6">
       <EnvelopeArt open={false} className="animate-bob">
-        <p className="text-xs font-bold uppercase tracking-[0.08em] text-lixi-700">Gói lộc</p>
+        <p className="text-xs font-bold uppercase tracking-[0.08em] text-lixi-700">{t.create.pack}</p>
         <p className="font-display text-3xl font-extrabold tabular-nums text-lixi-700">
           {total ? total.toFixed(2) : '0.00'} <span className="text-base">USDC</span>
         </p>
-        <p className="mt-1 line-clamp-2 text-xs font-medium text-ink">{blessing || 'Chúc may mắn'}</p>
+        <p className="mt-1 line-clamp-2 text-xs font-medium text-ink">{blessing || t.common.fallbackBlessing}</p>
       </EnvelopeArt>
 
       <div>
-        <Label hint={balance ? `Có ${balance.toFixed(2)}` : undefined}>Tổng tiền (USDC)</Label>
+        <Label htmlFor="amount" hint={balance ? t.create.youHave(balance.toFixed(2)) : undefined}>
+          {t.create.totalLabel}
+        </Label>
         <input
+          id="amount"
           inputMode="decimal"
+          autoComplete="off"
           value={amount}
           onChange={(e) => setAmount(e.target.value.replace(',', '.'))}
-          className={`${inputClass} font-display text-2xl tabular-nums`}
-          aria-label="Tổng số USDC"
+          onBlur={touch('amount')}
+          aria-invalid={!!shown('amount')}
+          aria-describedby={shown('amount') ? 'amount-error' : undefined}
+          className={`${inputClass} font-display text-2xl tabular-nums ${shown('amount') ? inputInvalidClass : ''}`}
         />
         <div className="mt-2 flex flex-wrap gap-2">
           {['1', '5', '10', '50'].map((v) => (
@@ -176,10 +244,13 @@ export function CreateEnvelope() {
             </Chip>
           ))}
         </div>
+        {shown('amount') && <FieldError id="amount-error">{shown('amount')}</FieldError>}
       </div>
 
       <div>
-        <Label hint="Số người nhận được">Số suất</Label>
+        <Label htmlFor="slots" hint={t.create.slotsHint}>
+          {t.create.slotsLabel}
+        </Label>
         <div className="flex flex-wrap gap-2">
           {['1', '3', '5', '10'].map((v) => (
             <Chip key={v} active={slots === v} onClick={() => setSlots(v)}>
@@ -187,92 +258,107 @@ export function CreateEnvelope() {
             </Chip>
           ))}
           <input
+            id="slots"
             inputMode="numeric"
+            autoComplete="off"
             value={slots}
             onChange={(e) => setSlots(e.target.value.replace(/\D/g, ''))}
-            className={`${inputClass} w-24 py-2 text-center tabular-nums`}
-            aria-label="Số suất"
+            onBlur={touch('slots')}
+            aria-invalid={!!shown('slots')}
+            aria-describedby={shown('slots') ? 'slots-error' : undefined}
+            className={`${inputClass} w-24 py-2 text-center tabular-nums ${shown('slots') ? inputInvalidClass : ''}`}
           />
         </div>
+        {shown('slots') && <FieldError id="slots-error">{shown('slots')}</FieldError>}
       </div>
 
       <div>
-        <Label>Cách chia</Label>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => setMode(MODE_EQUAL)}
-            className={`min-h-16 rounded-2xl p-3 text-left transition active:scale-95 ${mode === MODE_EQUAL ? 'bg-jade-500 text-white' : 'bg-cream-100 text-ink'}`}
-          >
-            <Equal size={18} />
-            <p className="mt-1 text-sm font-bold">Chia đều</p>
-            <p className="text-xs opacity-80">Ai cũng như nhau</p>
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode(MODE_LUCKY)}
-            className={`min-h-16 rounded-2xl p-3 text-left transition active:scale-95 ${mode === MODE_LUCKY ? 'bg-jade-500 text-white' : 'bg-cream-100 text-ink'}`}
-          >
-            <Shuffle size={18} />
-            <p className="mt-1 text-sm font-bold">May mắn</p>
-            <p className="text-xs opacity-80">Mỗi người một số khác nhau</p>
-          </button>
+        <Label>{t.create.splitLabel}</Label>
+        <div role="radiogroup" aria-label={t.create.splitLabel} className="grid grid-cols-2 gap-2">
+          {[
+            { id: MODE_EQUAL, icon: Equal, title: t.create.equalTitle, sub: t.create.equalSub },
+            { id: MODE_LUCKY, icon: Shuffle, title: t.create.luckyTitle, sub: t.create.luckySub },
+          ].map(({ id, icon: Icon, title, sub }) => (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={mode === id}
+              onClick={() => setMode(id)}
+              className={`min-h-16 rounded-2xl p-3 text-left transition active:scale-95 ${mode === id ? 'bg-jade-700 text-white' : 'bg-cream-100 text-ink hover:bg-cream-200'}`}
+            >
+              <Icon size={18} aria-hidden />
+              <p className="mt-1 text-sm font-bold">{title}</p>
+              <p className={`text-xs ${mode === id ? 'text-white' : 'text-ink-soft'}`}>{sub}</p>
+            </button>
+          ))}
         </div>
-        {mode === MODE_LUCKY && (
-          <p className="mt-2 text-xs text-ink-soft">
-            Số tiền mỗi lượt được cố định từ lúc tạo bao và phụ thuộc thứ tự nhận, không phụ thuộc ví hay thời điểm.
-          </p>
-        )}
+        {mode === MODE_LUCKY && <p className="mt-2 text-xs text-ink-soft">{t.create.luckyNote}</p>}
       </div>
 
       <div>
-        <Label>Hạn dùng</Label>
-        <div className="flex gap-2">
+        <Label>{t.create.expiryLabel}</Label>
+        <div className="flex gap-2" role="group" aria-label={t.create.expiryLabel}>
           {[1, 7, 30].map((d) => (
             <Chip key={d} active={days === d} onClick={() => setDays(d)}>
-              {d} ngày
+              {t.create.days(d)}
             </Chip>
           ))}
         </div>
       </div>
 
       <div>
-        <Label hint={`${blessingBytes}/120`}>Lời chúc</Label>
+        <Label htmlFor="blessing" hint={`${blessingBytes}/120`}>
+          {t.create.blessingLabel}
+        </Label>
         <input
+          id="blessing"
           value={blessing}
-          onChange={(e) => setBlessing(e.target.value)}
-          className={inputClass}
-          aria-label="Lời chúc"
+          onChange={(e) => {
+            setBlessingIdx(null)
+            setCustomBlessing(e.target.value)
+          }}
+          onBlur={touch('blessing')}
+          aria-invalid={!!shown('blessing')}
+          aria-describedby={shown('blessing') ? 'blessing-error' : undefined}
+          className={`${inputClass} ${shown('blessing') ? inputInvalidClass : ''}`}
         />
         <div className="mt-2 flex flex-wrap gap-2">
-          {BLESSINGS.map((b) => (
-            <Chip key={b} active={blessing === b} onClick={() => setBlessing(b)} className="text-xs">
+          {t.create.blessings.map((b, i) => (
+            <Chip key={i} active={blessingIdx === i} onClick={() => setBlessingIdx(i)} className="text-xs">
               {b}
             </Chip>
           ))}
         </div>
+        {shown('blessing') && <FieldError id="blessing-error">{shown('blessing')}</FieldError>}
       </div>
 
-      {problem && isConnected && <p className="text-sm font-medium text-lixi-600">{problem}</p>}
+      <PreviewRows
+        rows={[
+          { label: t.create.perSlot, value: perSlot },
+          { label: t.create.expires, value: expiryLabel(days, locale) },
+          { label: t.create.walletTx, value: isConnected && !willApprove ? t.create.oneSign : t.create.twoSigns },
+        ]}
+      />
+
+      {busy && <Steps steps={steps} />}
 
       <PrimaryButton
-        loading={busy}
-        disabled={isConnected && (!!problem || wrongChain || !LOCLA_ADDRESS)}
+        loading={busy || switching}
+        disabled={isConnected && !wrongChain && !LOCLA_ADDRESS}
         onClick={() => void submit()}
       >
         {!isConnected
-          ? 'Kết nối ví để gói lộc'
-          : stage === 'approving'
-            ? 'Đang cho phép USDC...'
-            : stage === 'creating'
-              ? 'Đang gói lộc...'
-              : 'Gói lộc'}
+          ? t.create.ctaConnect
+          : wrongChain
+            ? t.common.switchToArc
+            : stage === 'approving'
+              ? t.create.ctaApproving
+              : stage === 'creating'
+                ? t.create.ctaCreating
+                : t.create.pack}
       </PrimaryButton>
-      {isConnected && balance?.isZero() && (
-        <p className="text-xs text-ink-soft">
-          Ví chưa có USDC testnet. Dùng nút "Get test USDC" ở thanh bên của Arc Studio để nhận.
-        </p>
-      )}
+      {isConnected && balance?.isZero() && <p className="text-sm text-ink-soft">{t.create.noUsdc}</p>}
     </Card>
   )
 }

@@ -35,6 +35,26 @@ button {
   font-family: inherit;
 }
 
+button,
+[role='tab'] {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+::selection {
+  background: #ffe17a;
+  color: #3b0f18;
+}
+
+html {
+  scroll-padding-top: 1rem;
+  color-scheme: light;
+}
+
 :focus-visible {
   outline: 3px solid #14a58f;
   outline-offset: 2px;

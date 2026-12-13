@@ -12,7 +12,7 @@ interface Props {
 export function EnvelopeArt({ open, children, className }: Props) {
   return (
     <div className={clsx('relative mx-auto h-48 w-72 [perspective:900px]', className)}>
-      <div className="absolute inset-0 rounded-3xl bg-lixi-700 shadow-pop" />
+      <div aria-hidden className="absolute inset-0 rounded-3xl bg-lixi-700 shadow-pop" />
 
       <motion.div
         initial={false}
@@ -25,11 +25,13 @@ export function EnvelopeArt({ open, children, className }: Props) {
       </motion.div>
 
       <div
+        aria-hidden
         className="absolute inset-x-0 bottom-0 h-[78%] rounded-b-3xl bg-gradient-to-b from-lixi-500 to-lixi-600"
         style={{ clipPath: 'polygon(0 0, 50% 46%, 100% 0, 100% 100%, 0 100%)', zIndex: 20 }}
       />
 
       <motion.div
+        aria-hidden
         initial={false}
         animate={{ rotateX: open ? 180 : 0 }}
         transition={{ type: 'spring', stiffness: 140, damping: 20 }}
@@ -41,6 +43,7 @@ export function EnvelopeArt({ open, children, className }: Props) {
       />
 
       <motion.div
+        aria-hidden
         initial={false}
         animate={{ scale: open ? 0.4 : 1, opacity: open ? 0 : 1 }}
         transition={{ duration: 0.25 }}

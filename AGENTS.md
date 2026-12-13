@@ -19,7 +19,8 @@ Lộc Lá is a USDC red-envelope (lì xì) dapp on Arc Testnet. A creator funds 
 - The 16-char secret never goes onchain. It derives a signing key (address stored as `claimSigner`) and a seed (hash stored as `seedHash`, Lucky mode). Claims need an EIP-712 `Claim(envelopeId, recipient)` signature, which binds the recipient and prevents front-running.
 - Lucky payouts depend only on claim order and a creator-committed seed, never on block data (Arc `prevrandao` is always 0).
 - Created-envelope secrets and received history live in `localStorage` (this device only).
-- UI copy is Vietnamese. Palette and fonts are defined in `tailwind.config.js` and `src/index.css`.
+- UI copy is bilingual (Vietnamese default, English). All user-facing strings live in `src/i18n/vi.ts` (source of truth) and `src/i18n/en.ts` (must match the `Dict` type); components read them with `useI18n()` (`t.section.key`). Never hardcode UI text in components; add a key to both dictionaries. Language is persisted in `localStorage` (`locla:lang`). Dates use the active locale.
+- Palette and fonts are defined in `tailwind.config.js` and `src/index.css`.
 
 ## Superpowers skills (apply on every prompt)
 

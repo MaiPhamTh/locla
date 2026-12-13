@@ -10,6 +10,8 @@ Built with [Arc Studio](https://studio.arc.io)
 - Nhận lộc: nhập mã hoặc mở link để nhận USDC vào ví.
 - Tủ lộc: xem các bao đã gói, sao chép lại mã, hoàn tiền phần chưa ai nhận sau khi hết hạn, và xem lộc đã nhận.
 
+- Ngôn ngữ: tiếng Việt (mặc định) và tiếng Anh, đổi bằng nút VI / EN ở đầu trang. Lựa chọn được nhớ trên thiết bị.
+
 ## Tech stack
 
 - React 18, Vite, TypeScript, Tailwind CSS
