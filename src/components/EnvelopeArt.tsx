@@ -49,7 +49,7 @@ export function EnvelopeArt({ open, children, className }: Props) {
         transition={{ duration: 0.25 }}
         className="absolute left-1/2 top-[44%] z-40 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-gold-100 bg-gold-300 text-sm font-extrabold text-lixi-700 shadow-card"
       >
-        Lộc
+        Luck
       </motion.div>
     </div>
   )

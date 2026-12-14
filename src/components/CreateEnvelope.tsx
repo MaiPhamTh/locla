@@ -17,9 +17,9 @@ import {
   friendlyError,
   locLaAbi,
 } from '@/lib/locla'
-import { deriveKeys, generateSecret, saveSecret } from '@/lib/loc'
+import { deriveKeys, generateSecret, saveCreatedBlock, saveSecret } from '@/lib/loc'
 import { useUsdc } from '@/hooks/useUsdc'
-import { useI18n } from '@/i18n/context'
+import { LOCALE, t } from '@/i18n'
 import { EnvelopeArt } from './EnvelopeArt'
 import { CodeCard } from './CodeCard'
 import {
@@ -46,10 +46,12 @@ interface Created {
   secret: string
   txHash: `0x${string}`
   blessing: string
+  amountText: string
+  slots: number
+  lucky: boolean
 }
 
 export function CreateEnvelope() {
-  const { t, locale } = useI18n()
   const { address, chainId, isConnected } = useAccount()
   const { setOpen } = useModal()
   const { switchChain, isPending: switching } = useSwitchChain()
@@ -146,7 +148,16 @@ export function CreateEnvelope() {
       const [event] = parseEventLogs({ abi: locLaAbi, eventName: 'EnvelopeCreated', logs: receipt.logs })
       if (!event) throw new Error(t.create.noEvent)
       saveSecret(address, event.args.id, secret)
-      setCreated({ id: event.args.id, secret, txHash: hash, blessing: blessing.trim() })
+      saveCreatedBlock(event.args.id, receipt.blockNumber)
+      setCreated({
+        id: event.args.id,
+        secret,
+        txHash: hash,
+        blessing: blessing.trim(),
+        amountText: total.toFixed(2),
+        slots: slotsN,
+        lucky: mode === MODE_LUCKY,
+      })
       toast.success(t.create.readyToast)
       void refetch()
     } catch (err) {
@@ -179,7 +190,16 @@ export function CreateEnvelope() {
             <PartyPopper size={20} aria-hidden className="text-lixi-500" />
             {t.create.ready}
           </h2>
-          <CodeCard id={created.id} secret={created.secret} />
+          <CodeCard
+            id={created.id}
+            secret={created.secret}
+            summary={{
+              amountText: created.amountText,
+              blessing: created.blessing,
+              slots: created.slots,
+              lucky: created.lucky,
+            }}
+          />
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <GhostButton onClick={reset}>{t.create.packAnother}</GhostButton>
@@ -336,7 +356,7 @@ export function CreateEnvelope() {
       <PreviewRows
         rows={[
           { label: t.create.perSlot, value: perSlot },
-          { label: t.create.expires, value: expiryLabel(days, locale) },
+          { label: t.create.expires, value: expiryLabel(days, LOCALE) },
           { label: t.create.walletTx, value: isConnected && !willApprove ? t.create.oneSign : t.create.twoSigns },
         ]}
       />

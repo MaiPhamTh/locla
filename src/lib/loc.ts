@@ -2,9 +2,9 @@ import { keccak256, toBytes, type Address, type Hex } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 
 /**
- * Lộc Lá code helpers.
+ * Kismet code helpers.
  *
- * A code looks like `LOC-<id>-XXXX-XXXX-XXXX-XXXX`. The 16-character secret
+ * A code looks like `LUCK-<id>-XXXX-XXXX-XXXX-XXXX`. The 16-character secret
  * (80 bits) never goes onchain. It derives two independent values:
  *  - a signing key whose address (claimSigner) is stored in the envelope
  *  - a seed whose hash is stored for Lucky envelopes
@@ -20,7 +20,7 @@ export function generateSecret(): string {
 
 export function formatCode(id: bigint, secret: string): string {
   const groups = secret.match(/.{4}/g) ?? []
-  return `LOC-${id.toString()}-${groups.join('-')}`
+  return `LUCK-${id.toString()}-${groups.join('-')}`
 }
 
 export interface ParsedCode {
@@ -28,10 +28,10 @@ export interface ParsedCode {
   secret: string
 }
 
-/** Accepts a bare code or a full share link (the code sits after `#`). */
+/** Accepts a bare code or a full share link (the code sits after `#`). The legacy `LOC` prefix still parses. */
 export function parseCode(input: string): ParsedCode | null {
   const raw = input.includes('#') ? (input.split('#').pop() ?? '') : input
-  const match = /^\s*LOC[-\s]+(\d{1,12})[-\s]+([A-Za-z0-9\s-]+?)\s*$/i.exec(raw)
+  const match = /^\s*(?:LUCK|LOC)[-\s]+(\d{1,12})[-\s]+([A-Za-z0-9\s-]+?)\s*$/i.exec(raw)
   if (!match) return null
   const secret = match[2].toUpperCase().replace(/[^A-Z0-9]/g, '')
   if (secret.length !== SECRET_LENGTH) return null
@@ -117,4 +117,24 @@ export function saveReceived(owner: Address, record: ReceivedRecord) {
 
 export function loadReceived(owner: Address): ReceivedRecord[] {
   return readJson<ReceivedRecord[]>(receivedKey(owner), [])
+}
+
+const createdKey = (id: bigint) => `locla:created:${id.toString()}`
+
+/** Remembers the block an envelope was created in, so claim lookups can start there. */
+export function saveCreatedBlock(id: bigint, block: bigint) {
+  try {
+    localStorage.setItem(createdKey(id), block.toString())
+  } catch {
+    // optional optimisation only
+  }
+}
+
+export function loadCreatedBlock(id: bigint): bigint | undefined {
+  try {
+    const raw = localStorage.getItem(createdKey(id))
+    return raw && /^\d+$/.test(raw) ? BigInt(raw) : undefined
+  } catch {
+    return undefined
+  }
 }

@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { clsx } from 'clsx'
 import { AlertCircle, Check, Loader2 } from 'lucide-react'
-import { useI18n } from '@/i18n/context'
+import { t } from '@/i18n'
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
   return (
@@ -106,7 +106,6 @@ export interface StepItem {
 
 /** Real progress of a multi-transaction action. Driven by actual wallet and receipt state. */
 export function Steps({ steps }: { steps: StepItem[] }) {
-  const { t } = useI18n()
   return (
     <ol className="space-y-2 rounded-2xl bg-cream-100 p-4" aria-label={t.ui.stepsLabel}>
       {steps.map((s, i) => (

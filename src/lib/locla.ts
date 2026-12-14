@@ -1,7 +1,7 @@
 import { BaseError, ContractFunctionRevertedError, UserRejectedRequestError, type Address } from 'viem'
 import { arcTestnet } from 'viem/chains'
 import { getUsdc } from '@/onchain-facts'
-import type { Dict } from '@/i18n/dicts'
+import type { Dict } from '@/i18n'
 import { locLaAbi } from './locla-abi'
 
 export { locLaAbi }

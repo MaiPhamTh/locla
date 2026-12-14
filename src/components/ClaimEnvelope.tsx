@@ -19,7 +19,7 @@ import {
 } from '@/lib/locla'
 import { deriveKeys, parseCode, saveReceived, signClaim } from '@/lib/loc'
 import { useUsdc } from '@/hooks/useUsdc'
-import { useI18n } from '@/i18n/context'
+import { LOCALE, t } from '@/i18n'
 import { Confetti } from './Confetti'
 import { EnvelopeArt } from './EnvelopeArt'
 import { Card, FieldError, GhostButton, Label, PrimaryButton, inputClass, inputInvalidClass } from './ui'
@@ -30,7 +30,6 @@ interface Won {
 }
 
 export function ClaimEnvelope({ initialCode }: { initialCode: string }) {
-  const { t, locale } = useI18n()
   const { address, chainId, isConnected } = useAccount()
   const { setOpen } = useModal()
   const { switchChain, isPending: switching } = useSwitchChain()
@@ -149,7 +148,7 @@ export function ClaimEnvelope({ initialCode }: { initialCode: string }) {
                 setInput(e.target.value)
                 setWon(null)
               }}
-              placeholder="LOC-12-ABCD-EFGH-JKLM-NPQR"
+              placeholder="LUCK-12-ABCD-EFGH-JKLM-NPQR"
               spellCheck={false}
               autoCapitalize="characters"
               autoComplete="off"
@@ -210,7 +209,7 @@ export function ClaimEnvelope({ initialCode }: { initialCode: string }) {
               <dt className="flex items-center gap-1.5 text-xs text-ink-soft">
                 <Clock size={13} aria-hidden /> {t.claim.expiry}
               </dt>
-              <dd className="mt-0.5 font-semibold tabular-nums">{formatDate(env.expiry, locale)}</dd>
+              <dd className="mt-0.5 font-semibold tabular-nums">{formatDate(env.expiry, LOCALE)}</dd>
             </div>
           </dl>
           {note && <FieldError>{note}</FieldError>}

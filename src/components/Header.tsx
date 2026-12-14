@@ -1,17 +1,14 @@
 import { ConnectKitButton } from 'connectkit'
 import { Gift, Wallet } from 'lucide-react'
-import { clsx } from 'clsx'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { CHAIN_ID } from '@/lib/locla'
 import { useUsdc } from '@/hooks/useUsdc'
-import { useI18n } from '@/i18n/context'
-import { LANGS } from '@/i18n/dicts'
+import { t } from '@/i18n'
 
 export function Header() {
   const { isConnected, chainId } = useAccount()
   const { switchChain, isPending } = useSwitchChain()
   const { balance } = useUsdc()
-  const { t, lang, setLang } = useI18n()
   const wrongChain = isConnected && chainId !== CHAIN_ID
 
   return (
@@ -22,7 +19,7 @@ export function Header() {
             <Gift size={22} strokeWidth={2.4} aria-hidden />
           </div>
           <div className="leading-tight">
-            <h1 className="font-display text-2xl font-extrabold tracking-tight text-lixi-600">Lộc Lá</h1>
+            <h1 className="font-display text-2xl font-extrabold tracking-tight text-lixi-600">Kismet</h1>
             <p className="text-xs font-medium text-ink-soft">{t.header.tagline}</p>
           </div>
         </div>
@@ -41,35 +38,13 @@ export function Header() {
         </ConnectKitButton.Custom>
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="min-w-0 text-sm text-ink-soft">
-          {isConnected && !wrongChain && balance && (
-            <>
-              {t.header.balance}{' '}
-              <span className="font-bold tabular-nums text-ink">{balance.toFixed(2)} USDC</span>
-              <span className="ml-1 text-xs">{t.header.network}</span>
-            </>
-          )}
+      {isConnected && !wrongChain && balance && (
+        <p className="mt-3 text-sm text-ink-soft">
+          {t.header.balance}{' '}
+          <span className="font-bold tabular-nums text-ink">{balance.toFixed(2)} USDC</span>
+          <span className="ml-1 text-xs">{t.header.network}</span>
         </p>
-        <div role="group" aria-label={t.header.language} className="flex shrink-0 rounded-full bg-white/80 p-1 shadow-card">
-          {LANGS.map((l) => (
-            <button
-              key={l.id}
-              type="button"
-              lang={l.id}
-              aria-pressed={lang === l.id}
-              aria-label={l.name}
-              onClick={() => setLang(l.id)}
-              className={clsx(
-                'min-h-11 min-w-11 rounded-full px-3 text-xs font-bold transition active:scale-95',
-                lang === l.id ? 'bg-ink text-cream-50' : 'text-ink-soft hover:bg-cream-100 hover:text-ink',
-              )}
-            >
-              {l.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      )}
 
       {wrongChain && (
         <div role="alert" className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-gold-100 px-4 py-3 text-sm">

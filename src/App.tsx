@@ -7,8 +7,7 @@ import { CreateEnvelope } from '@/components/CreateEnvelope'
 import { ClaimEnvelope } from '@/components/ClaimEnvelope'
 import { MyEnvelopes } from '@/components/MyEnvelopes'
 import { LOCLA_ADDRESS } from '@/lib/locla'
-import { I18nProvider } from '@/i18n/I18nProvider'
-import { useI18n } from '@/i18n/context'
+import { t } from '@/i18n'
 
 type Tab = 'create' | 'claim' | 'mine'
 
@@ -18,14 +17,13 @@ const TABS: { id: Tab; icon: typeof Gift }[] = [
   { id: 'mine', icon: Inbox },
 ]
 
-/** A share link carries the code in the #fragment: `#LOC-12-ABCD-...`. */
+/** A share link carries the code in the #fragment: `#LUCK-12-ABCD-...`. */
 function codeFromHash(): string {
   const raw = decodeURIComponent(window.location.hash.replace(/^#/, ''))
-  return /^LOC[-\s]/i.test(raw) ? raw : ''
+  return /^(?:LUCK|LOC)[-\s]/i.test(raw) ? raw : ''
 }
 
-function Shell() {
-  const { t } = useI18n()
+export default function App() {
   const labels: Record<Tab, string> = { create: t.app.tabCreate, claim: t.app.tabClaim, mine: t.app.tabMine }
   const [initialCode, setInitialCode] = useState(codeFromHash)
   const [tab, setTab] = useState<Tab>(initialCode ? 'claim' : 'create')
@@ -120,13 +118,5 @@ function Shell() {
         </p>
       </main>
     </div>
-  )
-}
-
-export default function App() {
-  return (
-    <I18nProvider>
-      <Shell />
-    </I18nProvider>
   )
 }

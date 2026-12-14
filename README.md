@@ -1,47 +1,61 @@
-# Lộc Lá
+# Kismet
 
-Lộc Lá là dapp gửi lì xì USDC trên Arc Testnet: bạn nạp USDC vào một bao lì xì, nhận một mã, rồi gửi mã (hoặc link) cho người thân để họ nhận lộc.
+Kismet is a lucky money envelope dapp on Arc Testnet: you fund an envelope with USDC, get a code, and send the code (or a link) to the people you want to gift so they can claim it.
 
 Built with [Arc Studio](https://studio.arc.io)
 
-## Tính năng
+## Features
 
-- Gói lộc: chọn số tiền, số suất, cách chia (chia đều hoặc may mắn), hạn dùng và lời chúc.
-- Nhận lộc: nhập mã hoặc mở link để nhận USDC vào ví.
-- Tủ lộc: xem các bao đã gói, sao chép lại mã, hoàn tiền phần chưa ai nhận sau khi hết hạn, và xem lộc đã nhận.
-
-- Ngôn ngữ: tiếng Việt (mặc định) và tiếng Anh, đổi bằng nút VI / EN ở đầu trang. Lựa chọn được nhớ trên thiết bị.
+- Send luck: choose the amount, number of recipients, how to split it (equal or lucky draw), expiry, and a blessing.
+- Claim: enter a code or open a link to receive USDC in your wallet.
+- My envelopes: see the envelopes you sent, copy their codes again, refund what is left after expiry, and see what you received on this device.
+- Who claimed: open an envelope's claims to see each recipient, the amount, and the luckiest claim of a lucky draw.
+- Share: every envelope gets a QR code, a downloadable card image, and one-tap sharing to Telegram, WhatsApp, email and SMS. Posting on X only links to the app and never includes a code.
 
 ## Tech stack
 
 - React 18, Vite, TypeScript, Tailwind CSS
 - wagmi, viem, ConnectKit
-- Solidity 0.8.28 và Foundry (contract trong `contracts/LocLa.sol`)
-- Mạng: Arc Testnet, token USDC
+- Solidity 0.8.28 and Foundry (contract in `contracts/LocLa.sol`)
+- Network: Arc Testnet, token: USDC
 
 ## Development
 
-Yêu cầu: Bun, Foundry.
+Prerequisites: Bun, Foundry.
 
 ```bash
 bun install
 bun run dev
 ```
 
-Các lệnh khác:
+Other commands:
 
 ```bash
-bun run check            # lint và typecheck
-bun run contracts:build  # biên dịch contract
-bun run contracts:test   # chạy test contract
+bun run check            # lint and typecheck
+bun run test             # unit tests for share links and claim parsing
+bun run contracts:build  # compile the contract
+bun run contracts:test   # run contract tests
 ```
 
-### Biến môi trường
+### Environment variables
 
-- `VITE_LOCLA_ADDRESS`: địa chỉ contract Lộc Lá đã triển khai trên Arc Testnet (giá trị công khai).
-- `VITE_LOCLA_DEPLOY_TX`: mã giao dịch triển khai contract (tùy chọn, dùng để tham chiếu).
-- `RPC_PROXY_BASE_URL`, `RPC_PROXY_TOKEN`, `RPC_PROXY_CHAINS`: do Arc Studio cung cấp, tùy chọn khi chạy ngoài Arc Studio.
+- `VITE_LOCLA_ADDRESS`: address of the deployed Kismet contract on Arc Testnet (public value).
+- `VITE_LOCLA_DEPLOY_TX`: deployment transaction hash (optional, for reference).
+- `RPC_PROXY_BASE_URL`, `RPC_PROXY_TOKEN`, `RPC_PROXY_CHAINS`: provided by Arc Studio, optional outside Arc Studio.
 
-## Lưu ý
+## Contract
 
-Ứng dụng chỉ chạy trên testnet. Người nhận cần một ít USDC testnet trong ví để trả phí giao dịch. Ai có mã đều nhận được lộc, nên chỉ gửi mã cho người bạn muốn tặng.
+The contract source is `contracts/LocLa.sol`. It is verified on the Arc Testnet explorer: https://explorer.testnet.arc.io/address/0x8e3ea939373861ca323b0f124d133af9cfdabc55
+
+To verify again after a redeploy:
+
+```bash
+forge verify-contract <address> contracts/LocLa.sol:LocLa --chain-id 5042002 \
+  --verifier blockscout --verifier-url https://explorer.testnet.arc.io/api/ \
+  --compiler-version 0.8.28 --evm-version cancun --num-of-optimizations 200 \
+  --constructor-args $(cast abi-encode "constructor(address)" 0x3600000000000000000000000000000000000000) --watch
+```
+
+## Notes
+
+The app runs on testnet only. Recipients need a little test USDC in their wallet to pay the network fee. Anyone who has a code can claim the envelope, so only share it with the person you want to gift.

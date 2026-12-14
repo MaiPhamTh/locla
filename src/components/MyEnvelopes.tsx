@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useAccount, usePublicClient, useReadContract, useReadContracts, useWriteContract } from 'wagmi'
 import { useModal } from 'connectkit'
 import { toast } from 'sonner'
-import { ExternalLink, Inbox, KeyRound, Undo2 } from 'lucide-react'
+import { ExternalLink, Inbox, KeyRound, Undo2, Users } from 'lucide-react'
 import { buildTxExplorerUrl } from '@/onchain-facts'
 import {
   CHAIN_ID,
@@ -16,7 +16,8 @@ import {
 } from '@/lib/locla'
 import { loadReceived, loadSecret } from '@/lib/loc'
 import { usdc, useUsdc } from '@/hooks/useUsdc'
-import { useI18n } from '@/i18n/context'
+import { LOCALE, t } from '@/i18n'
+import { ClaimsList } from './ClaimsList'
 import { CodeCard } from './CodeCard'
 import { Card, GhostButton, PrimaryButton } from './ui'
 
@@ -38,13 +39,13 @@ function EmptyState({ text }: { text: string }) {
 }
 
 export function MyEnvelopes() {
-  const { t, locale } = useI18n()
   const { address, isConnected } = useAccount()
   const { setOpen } = useModal()
   const publicClient = usePublicClient({ chainId: CHAIN_ID })
   const { writeContractAsync } = useWriteContract()
   const { refetch: refetchBalance } = useUsdc()
   const [openId, setOpenId] = useState<bigint | null>(null)
+  const [claimsId, setClaimsId] = useState<bigint | null>(null)
   const [refunding, setRefunding] = useState<bigint | null>(null)
 
   const idsQuery = useReadContract({
@@ -123,7 +124,7 @@ export function MyEnvelopes() {
                     <div className="min-w-0">
                       <p className="truncate font-display font-extrabold">{env.blessing || t.mine.envelopeNo(id.toString())}</p>
                       <p className="text-xs text-ink-soft tabular-nums">
-                        {t.mine.meta(id.toString(), env.mode === MODE_LUCKY, formatDate(env.expiry, locale))}
+                        {t.mine.meta(id.toString(), env.mode === MODE_LUCKY, formatDate(env.expiry, LOCALE))}
                       </p>
                     </div>
                     <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${STATUS_CLS[status]}`}>
@@ -153,6 +154,15 @@ export function MyEnvelopes() {
                         {openId === id ? t.mine.hideCode : t.mine.viewCode}
                       </GhostButton>
                     )}
+                    {env.claimedCount > 0 && (
+                      <GhostButton
+                        aria-expanded={claimsId === id}
+                        onClick={() => setClaimsId(claimsId === id ? null : id)}
+                      >
+                        <Users size={16} aria-hidden />
+                        {t.claimsList.title(env.claimedCount)}
+                      </GhostButton>
+                    )}
                     {canRefund && (
                       <GhostButton disabled={refunding === id} onClick={() => void refund(id)}>
                         <Undo2 size={16} aria-hidden />
@@ -163,9 +173,23 @@ export function MyEnvelopes() {
                   {!secret && status === 'active' && (
                     <p className="mt-2 text-xs text-ink-soft">{t.mine.noSecret}</p>
                   )}
+                  {claimsId === id && env.claimedCount > 0 && (
+                    <div className="mt-3">
+                      <ClaimsList id={id} mode={env.mode} />
+                    </div>
+                  )}
                   {openId === id && secret && (
                     <div className="mt-3">
-                      <CodeCard id={id} secret={secret} />
+                      <CodeCard
+                        id={id}
+                        secret={secret}
+                        summary={{
+                          amountText: usdc(env.totalAmount),
+                          blessing: env.blessing,
+                          slots: env.slots,
+                          lucky: env.mode === MODE_LUCKY,
+                        }}
+                      />
                     </div>
                   )}
                 </li>
@@ -186,7 +210,7 @@ export function MyEnvelopes() {
                 <div>
                   <p className="font-display font-extrabold tabular-nums text-jade-700">+{usdc(BigInt(r.amountRaw))} USDC</p>
                   <p className="text-xs text-ink-soft">
-                    {t.mine.receivedMeta(r.id, new Date(r.at).toLocaleDateString(locale))}
+                    {t.mine.receivedMeta(r.id, new Date(r.at).toLocaleDateString(LOCALE))}
                   </p>
                 </div>
                 <a

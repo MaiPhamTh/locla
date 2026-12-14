@@ -1,4 +1,4 @@
-# Lộc Lá
+# Kismet
 
 > Built with Arc Studio - money-powered apps in minutes
 
@@ -8,7 +8,7 @@ This is the **project memory** - what Arc Studio remembers about building this a
 
 ## What This App Does
 
-Lộc Lá is a USDC red-envelope (lì xì) dapp on Arc Testnet. A creator funds an envelope and gets a code `LOC-<id>-XXXX-XXXX-XXXX-XXXX`; recipients enter the code (or open the share link, code in the `#fragment`) to claim.
+Kismet is a USDC lucky money envelope dapp on Arc Testnet. A creator funds an envelope and gets a code `LUCK-<id>-XXXX-XXXX-XXXX-XXXX` (legacy `LOC-` codes still parse); recipients enter the code (or open the share link, code in the `#fragment`) to claim.
 
 ## Deployed Contracts
 
@@ -19,7 +19,10 @@ Lộc Lá is a USDC red-envelope (lì xì) dapp on Arc Testnet. A creator funds 
 - The 16-char secret never goes onchain. It derives a signing key (address stored as `claimSigner`) and a seed (hash stored as `seedHash`, Lucky mode). Claims need an EIP-712 `Claim(envelopeId, recipient)` signature, which binds the recipient and prevents front-running.
 - Lucky payouts depend only on claim order and a creator-committed seed, never on block data (Arc `prevrandao` is always 0).
 - Created-envelope secrets and received history live in `localStorage` (this device only).
-- UI copy is bilingual (Vietnamese default, English). All user-facing strings live in `src/i18n/vi.ts` (source of truth) and `src/i18n/en.ts` (must match the `Dict` type); components read them with `useI18n()` (`t.section.key`). Never hardcode UI text in components; add a key to both dictionaries. Language is persisted in `localStorage` (`locla:lang`). Dates use the active locale.
+- UI copy is English only (global audience). All user-facing strings live in `src/i18n/en.ts`; components import `t` from `@/i18n` (`t.section.key`) and dates use `LOCALE` (`en-US`). Never hardcode UI text in components; add a key to `en.ts`. Keep the product copy free of country-specific references.
+- Claims list: `src/lib/claims.ts` reads `EnvelopeClaimed` logs from the explorer API (any block range, CORS open) and falls back to chunked `eth_getLogs` (public Arc RPC allows at most 10,000 blocks per call). Creation block is cached in `localStorage` (`locla:created:<id>`).
+- Sharing: the claim link is a bearer secret. `src/lib/shareIntents.ts` sends it only through private channels (Telegram, WhatsApp, email, SMS); the X post links to the app only and must never contain a code. The card image and QR contain the code, so they are labelled private. Links always come from `buildShareLink()`.
+- Contract is verified on the explorer (Blockscout) with solc 0.8.28, cancun, optimizer 200. Tests live in `tests/` (`bun run test`).
 - Palette and fonts are defined in `tailwind.config.js` and `src/index.css`.
 
 ## Superpowers skills (apply on every prompt)
