@@ -182,11 +182,11 @@ export function CreateEnvelope() {
             <p className="font-display text-3xl font-extrabold tabular-nums text-lixi-700">
               {total?.toFixed(2)} <span className="text-base">USDC</span>
             </p>
-            <p className="mt-1 line-clamp-2 text-xs font-medium text-ink">{created.blessing}</p>
+            <p className="mt-1 line-clamp-2 text-xs font-medium text-plum">{created.blessing}</p>
           </EnvelopeArt>
         </div>
         <div className="pt-10" role="status">
-          <h2 className="mb-3 flex items-center gap-2 font-display text-xl font-extrabold text-ink">
+          <h2 className="mb-3 flex items-center gap-2 font-display text-xl font-extrabold text-fg">
             <PartyPopper size={20} aria-hidden className="text-lixi-500" />
             {t.create.ready}
           </h2>
@@ -207,7 +207,7 @@ export function CreateEnvelope() {
             href={buildTxExplorerUrl(CHAIN_ID, created.txHash)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-jade-700 underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-success underline-offset-4 hover:underline"
           >
             {t.common.viewTx} <ExternalLink size={14} aria-hidden />
             <span className="sr-only">{t.common.newTab}</span>
@@ -239,7 +239,7 @@ export function CreateEnvelope() {
         <p className="font-display text-3xl font-extrabold tabular-nums text-lixi-700">
           {total ? total.toFixed(2) : '0.00'} <span className="text-base">USDC</span>
         </p>
-        <p className="mt-1 line-clamp-2 text-xs font-medium text-ink">{blessing || t.common.fallbackBlessing}</p>
+        <p className="mt-1 line-clamp-2 text-xs font-medium text-plum">{blessing || t.common.fallbackBlessing}</p>
       </EnvelopeArt>
 
       <div>
@@ -305,15 +305,15 @@ export function CreateEnvelope() {
               role="radio"
               aria-checked={mode === id}
               onClick={() => setMode(id)}
-              className={`min-h-16 rounded-2xl p-3 text-left transition active:scale-95 ${mode === id ? 'bg-jade-700 text-white' : 'bg-cream-100 text-ink hover:bg-cream-200'}`}
+              className={`min-h-16 rounded-2xl p-3 text-left transition active:scale-95 ${mode === id ? 'bg-jade-700 text-white' : 'bg-surface-muted text-fg hover:bg-surface-strong'}`}
             >
               <Icon size={18} aria-hidden />
               <p className="mt-1 text-sm font-bold">{title}</p>
-              <p className={`text-xs ${mode === id ? 'text-white' : 'text-ink-soft'}`}>{sub}</p>
+              <p className={`text-xs ${mode === id ? 'text-white' : 'text-fg-muted'}`}>{sub}</p>
             </button>
           ))}
         </div>
-        {mode === MODE_LUCKY && <p className="mt-2 text-xs text-ink-soft">{t.create.luckyNote}</p>}
+        {mode === MODE_LUCKY && <p className="mt-2 text-xs text-fg-muted">{t.create.luckyNote}</p>}
       </div>
 
       <div>
@@ -378,7 +378,7 @@ export function CreateEnvelope() {
                 ? t.create.ctaCreating
                 : t.create.pack}
       </PrimaryButton>
-      {isConnected && balance?.isZero() && <p className="text-sm text-ink-soft">{t.create.noUsdc}</p>}
+      {isConnected && balance?.isZero() && <p className="text-sm text-fg-muted">{t.create.noUsdc}</p>}
     </Card>
   )
 }

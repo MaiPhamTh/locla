@@ -5,6 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="generator" content="Arc Studio by Circle — https://studio.arc.io" />
     <meta name="description" content="Kismet: send USDC lucky money envelopes on Arc Testnet and share a code with the people you love." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#FFF4DE" />
+    <script>
+      // Set the theme before first paint so a dark theme never flashes light. Keep in sync with src/theme.
+      (function () {
+        try {
+          var saved = localStorage.getItem('locla:theme')
+          var dark =
+            saved === 'dark' || ((saved !== 'light') && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+          var meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) meta.setAttribute('content', dark ? '#1B0E12' : '#FFF4DE')
+        } catch (e) {}
+      })()
+    </script>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Kismet" />
     <meta property="og:title" content="Kismet - send luck, send love" />

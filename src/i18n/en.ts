@@ -21,6 +21,12 @@ export const en = {
     switchNetwork: 'Switch network',
     switching: 'Switching...',
   },
+  theme: {
+    label: 'Theme',
+    system: 'System',
+    light: 'Light',
+    dark: 'Dark',
+  },
   common: {
     viewTx: 'View transaction',
     viewTxNewTab: 'View transaction (opens in a new tab)',

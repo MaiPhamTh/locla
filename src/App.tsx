@@ -56,7 +56,7 @@ export default function App() {
     <div className="min-h-dvh pb-24">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-cream-50"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-fg focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-page"
       >
         {t.app.skip}
       </a>
@@ -66,7 +66,7 @@ export default function App() {
         <div
           role="tablist"
           aria-label={t.app.tabsLabel}
-          className="grid grid-cols-3 gap-1 rounded-full bg-white/80 p-1 shadow-card backdrop-blur"
+          className="grid grid-cols-3 gap-1 rounded-full bg-surface/80 p-1 shadow-card backdrop-blur"
         >
           {TABS.map(({ id, icon: Icon }, i) => (
             <button
@@ -84,7 +84,7 @@ export default function App() {
               onKeyDown={(e) => onTabKey(e, i)}
               className={clsx(
                 'flex min-h-11 items-center justify-center gap-1.5 rounded-full text-sm font-bold transition active:scale-95',
-                tab === id ? 'bg-lixi-500 text-white shadow-pop' : 'text-ink-soft hover:bg-cream-100 hover:text-ink',
+                tab === id ? 'bg-lixi-500 text-white shadow-pop' : 'text-fg-muted hover:bg-surface-muted hover:text-fg',
               )}
             >
               <Icon size={16} aria-hidden />
@@ -94,7 +94,7 @@ export default function App() {
         </div>
 
         {!LOCLA_ADDRESS && (
-          <p role="alert" className="rounded-2xl bg-peach-100 px-4 py-3 text-sm font-medium text-lixi-700">
+          <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm font-medium text-accent">
             {t.app.noContract}
           </p>
         )}
@@ -113,7 +113,7 @@ export default function App() {
           {tab === 'mine' && <MyEnvelopes />}
         </motion.div>
 
-        <p className="px-2 text-center text-xs text-ink-soft">
+        <p className="px-2 text-center text-xs text-fg-muted">
           {t.app.testnetNote}
         </p>
       </main>

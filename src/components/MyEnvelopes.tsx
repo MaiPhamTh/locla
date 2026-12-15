@@ -22,18 +22,18 @@ import { CodeCard } from './CodeCard'
 import { Card, GhostButton, PrimaryButton } from './ui'
 
 const STATUS_CLS: Record<EnvelopeStatus, string> = {
-  active: 'bg-jade-100 text-jade-700',
-  full: 'bg-gold-100 text-ink',
-  expired: 'bg-peach-100 text-lixi-700',
-  refunded: 'bg-cream-200 text-ink-soft',
-  empty: 'bg-cream-200 text-ink-soft',
+  active: 'bg-success-soft text-success',
+  full: 'bg-warn-soft text-fg',
+  expired: 'bg-danger-soft text-accent',
+  refunded: 'bg-surface-strong text-fg-muted',
+  empty: 'bg-surface-strong text-fg-muted',
 }
 
 function EmptyState({ text }: { text: string }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-2xl bg-cream-100 px-4 py-8 text-center">
-      <Inbox size={26} aria-hidden className="text-ink-soft" />
-      <p className="max-w-xs text-sm text-ink-soft">{text}</p>
+    <div className="flex flex-col items-center gap-2 rounded-2xl bg-surface-muted px-4 py-8 text-center">
+      <Inbox size={26} aria-hidden className="text-fg-muted" />
+      <p className="max-w-xs text-sm text-fg-muted">{text}</p>
     </div>
   )
 }
@@ -94,7 +94,7 @@ export function MyEnvelopes() {
   if (!isConnected || !address) {
     return (
       <Card className="space-y-4 text-center">
-        <p className="text-sm text-ink-soft">{t.mine.connectPrompt}</p>
+        <p className="text-sm text-fg-muted">{t.mine.connectPrompt}</p>
         <PrimaryButton onClick={() => setOpen(true)}>{t.mine.connect}</PrimaryButton>
       </Card>
     )
@@ -107,7 +107,7 @@ export function MyEnvelopes() {
       <Card className="space-y-3">
         <h2 className="font-display text-lg font-extrabold">{t.mine.createdTitle}</h2>
         {idsQuery.isLoading || (ids.length > 0 && envsQuery.isLoading) ? (
-          <div className="h-24 animate-pulse rounded-2xl bg-cream-100" />
+          <div className="h-24 animate-pulse rounded-2xl bg-surface-muted" />
         ) : ids.length === 0 ? (
           <EmptyState text={t.mine.emptyCreated} />
         ) : (
@@ -119,11 +119,11 @@ export function MyEnvelopes() {
                             const secret = loadSecret(address, id)
               const canRefund = status === 'expired' && env.remainingAmount > 0n
               return (
-                <li key={id.toString()} className="rounded-2xl bg-cream-100 p-4">
+                <li key={id.toString()} className="rounded-2xl bg-surface-muted p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate font-display font-extrabold">{env.blessing || t.mine.envelopeNo(id.toString())}</p>
-                      <p className="text-xs text-ink-soft tabular-nums">
+                      <p className="text-xs text-fg-muted tabular-nums">
                         {t.mine.meta(id.toString(), env.mode === MODE_LUCKY, formatDate(env.expiry, LOCALE))}
                       </p>
                     </div>
@@ -140,7 +140,7 @@ export function MyEnvelopes() {
                     aria-valuemin={0}
                     aria-valuemax={env.slots}
                     aria-valuenow={env.claimedCount}
-                    className="mt-2 h-2 overflow-hidden rounded-full bg-white"
+                    className="mt-2 h-2 overflow-hidden rounded-full bg-surface"
                   >
                     <div
                       className="h-full rounded-full bg-jade-700"
@@ -171,7 +171,7 @@ export function MyEnvelopes() {
                     )}
                   </div>
                   {!secret && status === 'active' && (
-                    <p className="mt-2 text-xs text-ink-soft">{t.mine.noSecret}</p>
+                    <p className="mt-2 text-xs text-fg-muted">{t.mine.noSecret}</p>
                   )}
                   {claimsId === id && env.claimedCount > 0 && (
                     <div className="mt-3">
@@ -206,10 +206,10 @@ export function MyEnvelopes() {
         ) : (
           <ul className="space-y-2">
             {received.map((r) => (
-              <li key={r.txHash} className="flex items-center justify-between gap-3 rounded-2xl bg-cream-100 px-4 py-3">
+              <li key={r.txHash} className="flex items-center justify-between gap-3 rounded-2xl bg-surface-muted px-4 py-3">
                 <div>
-                  <p className="font-display font-extrabold tabular-nums text-jade-700">+{usdc(BigInt(r.amountRaw))} USDC</p>
-                  <p className="text-xs text-ink-soft">
+                  <p className="font-display font-extrabold tabular-nums text-success">+{usdc(BigInt(r.amountRaw))} USDC</p>
+                  <p className="text-xs text-fg-muted">
                     {t.mine.receivedMeta(r.id, new Date(r.at).toLocaleDateString(LOCALE))}
                   </p>
                 </div>
@@ -218,7 +218,7 @@ export function MyEnvelopes() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t.common.viewTxNewTab}
-                  className="flex min-h-11 min-w-11 items-center justify-center text-jade-700"
+                  className="flex min-h-11 min-w-11 items-center justify-center text-success"
                 >
                   <ExternalLink size={16} aria-hidden />
                 </a>
@@ -226,7 +226,7 @@ export function MyEnvelopes() {
             ))}
           </ul>
         )}
-        <p className="text-xs text-ink-soft">{t.mine.historyNote}</p>
+        <p className="text-xs text-fg-muted">{t.mine.historyNote}</p>
       </Card>
     </div>
   )

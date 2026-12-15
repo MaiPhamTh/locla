@@ -40,18 +40,18 @@ export function CodeCard({ id, secret, summary }: { id: bigint; secret: string; 
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl bg-ink px-4 py-4 text-center">
+      <div className="rounded-2xl bg-plum px-4 py-4 ring-1 ring-fg/15 text-center">
         <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-gold-200">{t.code.label}</p>
-        <p className="mt-1 select-all break-all font-mono text-lg font-bold tracking-wider text-cream-50">{code}</p>
+        <p className="mt-1 select-all break-all font-mono text-lg font-bold tracking-wider text-gold-100">{code}</p>
       </div>
 
-      <div className="flex flex-col items-center gap-2 rounded-2xl bg-white p-4">
+      <div className="flex flex-col items-center gap-2 rounded-2xl bg-surface p-4">
         {link ? (
           <QrCode text={link} label={t.share.qrLabel} className="h-44 w-44 rounded-lg" />
         ) : (
-          <div aria-hidden className="h-44 w-44 animate-pulse rounded-lg bg-cream-100" />
+          <div aria-hidden className="h-44 w-44 animate-pulse rounded-lg bg-surface-muted" />
         )}
-        <p className="text-xs font-semibold text-ink-soft">{t.share.qrCaption}</p>
+        <p className="text-xs font-semibold text-fg-muted">{t.share.qrCaption}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
@@ -81,7 +81,7 @@ export function CodeCard({ id, secret, summary }: { id: bigint; secret: string; 
       <p role="status" className="sr-only">
         {copied === 'code' ? t.code.copiedCode : copied === 'link' ? t.code.copiedLink : ''}
       </p>
-      <p className="text-sm text-ink-soft">{t.code.warning}</p>
+      <p className="text-sm text-fg-muted">{t.code.warning}</p>
     </div>
   )
 }

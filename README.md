@@ -10,6 +10,7 @@ Built with [Arc Studio](https://studio.arc.io)
 - Claim: enter a code or open a link to receive USDC in your wallet.
 - My envelopes: see the envelopes you sent, copy their codes again, refund what is left after expiry, and see what you received on this device.
 - Who claimed: open an envelope's claims to see each recipient, the amount, and the luckiest claim of a lucky draw.
+- Themes: Light, Dark, or System (follows your device). The choice is remembered on this device.
 - Share: every envelope gets a QR code, a downloadable card image, and one-tap sharing to Telegram, WhatsApp, email and SMS. Posting on X only links to the app and never includes a code.
 
 ## Tech stack

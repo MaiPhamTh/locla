@@ -172,12 +172,12 @@ export function ClaimEnvelope({ initialCode }: { initialCode: string }) {
             <p className="text-xs font-bold uppercase tracking-[0.08em] text-lixi-700">{t.claim.emptyKicker}</p>
             <p className="font-display text-xl font-extrabold text-lixi-700">{t.claim.emptyTitle}</p>
           </EnvelopeArt>
-          <p className="mx-auto max-w-xs text-sm text-ink-soft">{t.claim.emptyBody}</p>
+          <p className="mx-auto max-w-xs text-sm text-fg-muted">{t.claim.emptyBody}</p>
         </div>
       )}
 
       {parsed && envQuery.isLoading && (
-        <div role="status" aria-label={t.claim.loading} className="h-48 animate-pulse rounded-3xl bg-cream-100" />
+        <div role="status" aria-label={t.claim.loading} className="h-48 animate-pulse rounded-3xl bg-surface-muted" />
       )}
 
       {env && !won && (
@@ -191,22 +191,22 @@ export function ClaimEnvelope({ initialCode }: { initialCode: string }) {
             </EnvelopeArt>
           </div>
           <dl className="grid grid-cols-2 gap-2 text-sm">
-            <div className="rounded-2xl bg-cream-100 p-3">
-              <dt className="flex items-center gap-1.5 text-xs text-ink-soft">
+            <div className="rounded-2xl bg-surface-muted p-3">
+              <dt className="flex items-center gap-1.5 text-xs text-fg-muted">
                 <Gift size={13} aria-hidden /> {t.claim.from}
               </dt>
               <dd className="mt-0.5 font-semibold">{shortAddress(env.creator)}</dd>
             </div>
-            <div className="rounded-2xl bg-cream-100 p-3">
-              <dt className="flex items-center gap-1.5 text-xs text-ink-soft">
+            <div className="rounded-2xl bg-surface-muted p-3">
+              <dt className="flex items-center gap-1.5 text-xs text-fg-muted">
                 <Users size={13} aria-hidden /> {t.claim.remaining}
               </dt>
               <dd className="mt-0.5 font-semibold tabular-nums">
                 {t.claim.slotsLine(slotsLeft, env.slots, env.mode === MODE_LUCKY)}
               </dd>
             </div>
-            <div className="col-span-2 rounded-2xl bg-cream-100 p-3">
-              <dt className="flex items-center gap-1.5 text-xs text-ink-soft">
+            <div className="col-span-2 rounded-2xl bg-surface-muted p-3">
+              <dt className="flex items-center gap-1.5 text-xs text-fg-muted">
                 <Clock size={13} aria-hidden /> {t.claim.expiry}
               </dt>
               <dd className="mt-0.5 font-semibold tabular-nums">{formatDate(env.expiry, LOCALE)}</dd>
@@ -238,7 +238,7 @@ export function ClaimEnvelope({ initialCode }: { initialCode: string }) {
               href={buildTxExplorerUrl(CHAIN_ID, won.txHash)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-jade-700 underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-success underline-offset-4 hover:underline"
             >
               {t.common.viewTx} <ExternalLink size={14} aria-hidden />
               <span className="sr-only">{t.common.newTab}</span>
@@ -262,7 +262,7 @@ export function ClaimEnvelope({ initialCode }: { initialCode: string }) {
                 : t.claim.ctaOpen}
         </PrimaryButton>
       )}
-      {!won && isConnected && <p className="text-sm text-ink-soft">{t.claim.gasNote}</p>}
+      {!won && isConnected && <p className="text-sm text-fg-muted">{t.claim.gasNote}</p>}
     </Card>
   )
 }

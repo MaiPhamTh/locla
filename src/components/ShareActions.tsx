@@ -14,7 +14,7 @@ export interface EnvelopeSummary {
 }
 
 const linkClass =
-  'flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-ink/15 bg-white px-4 text-sm font-semibold text-ink transition hover:border-ink/30 active:scale-95'
+  'flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-fg/15 bg-surface px-4 text-sm font-semibold text-fg transition hover:border-fg/30 active:scale-95'
 
 function IntentLink({ href, external, children }: { href?: string; external?: boolean; children: ReactNode }) {
   if (!href) {
@@ -97,7 +97,7 @@ export function ShareActions({ id, code, appLink, claimLink, summary }: Props) {
   return (
     <div className="space-y-5">
       <section aria-labelledby={`share-private-${id}`} className="space-y-2">
-        <h3 id={`share-private-${id}`} className="font-display text-sm font-extrabold text-ink">
+        <h3 id={`share-private-${id}`} className="font-display text-sm font-extrabold text-fg">
           {t.share.privateTitle}
         </h3>
         <div className="grid grid-cols-2 gap-2">
@@ -113,15 +113,15 @@ export function ShareActions({ id, code, appLink, claimLink, summary }: Props) {
             </IntentLink>
           ))}
         </div>
-        <p className="text-xs text-ink-soft">{t.share.privateNote}</p>
+        <p className="text-xs text-fg-muted">{t.share.privateNote}</p>
       </section>
 
       <section aria-label={t.share.saveImage} className="space-y-2">
-        <div className="flex items-center gap-3 rounded-2xl bg-white p-3">
+        <div className="flex items-center gap-3 rounded-2xl bg-surface p-3">
           {image ? (
             <img src={image.url} alt={t.card.heading} width={72} height={90} className="h-[90px] w-[72px] shrink-0 rounded-lg object-cover" />
           ) : (
-            <div aria-hidden className="h-[90px] w-[72px] shrink-0 animate-pulse rounded-lg bg-cream-100" />
+            <div aria-hidden className="h-[90px] w-[72px] shrink-0 animate-pulse rounded-lg bg-surface-muted" />
           )}
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap gap-2">
@@ -142,9 +142,9 @@ export function ShareActions({ id, code, appLink, claimLink, summary }: Props) {
                 </GhostButton>
               )}
             </div>
-            <p className="text-xs text-ink-soft">{t.share.imageNote}</p>
+            <p className="text-xs text-fg-muted">{t.share.imageNote}</p>
             {imageError && (
-              <p role="alert" className="text-xs font-semibold text-lixi-700">
+              <p role="alert" className="text-xs font-semibold text-accent">
                 {t.share.imageFailed}
               </p>
             )}
@@ -153,7 +153,7 @@ export function ShareActions({ id, code, appLink, claimLink, summary }: Props) {
       </section>
 
       <section aria-labelledby={`share-public-${id}`} className="space-y-2">
-        <h3 id={`share-public-${id}`} className="font-display text-sm font-extrabold text-ink">
+        <h3 id={`share-public-${id}`} className="font-display text-sm font-extrabold text-fg">
           {t.share.publicTitle}
         </h3>
         <IntentLink href={appLink ? publicXIntent(appLink) : undefined} external>
@@ -161,7 +161,7 @@ export function ShareActions({ id, code, appLink, claimLink, summary }: Props) {
           {t.share.x}
           <span className="sr-only"> {t.common.newTab}</span>
         </IntentLink>
-        <p className="text-xs text-ink-soft">{t.share.publicNote}</p>
+        <p className="text-xs text-fg-muted">{t.share.publicNote}</p>
       </section>
     </div>
   )

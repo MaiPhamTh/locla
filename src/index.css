@@ -6,16 +6,58 @@
   box-sizing: border-box;
 }
 
+/*
+ * Theme tokens: "R G B" channels so Tailwind can add opacity (bg-surface/85).
+ * Light is the default; the pre-paint script in index.html and ThemeProvider set data-theme.
+ */
+:root {
+  --page: 255 244 222;
+  --surface: 255 255 255;
+  --surface-muted: 255 244 222;
+  --surface-strong: 255 232 189;
+  --fg: 59 15 24;
+  --fg-muted: 122 74 82;
+  --accent: 197 34 46;
+  --success: 10 107 92;
+  --success-soft: 213 245 238;
+  --warn-soft: 255 241 191;
+  --danger-soft: 255 227 230;
+  --glow-1: rgba(255, 159, 174, 0.45);
+  --glow-2: rgba(255, 207, 62, 0.4);
+  --glow-3: rgba(20, 165, 143, 0.22);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 12px 32px -16px rgba(122, 74, 82, 0.35);
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --page: 27 14 18;
+  --surface: 42 23 28;
+  --surface-muted: 56 31 38;
+  --surface-strong: 74 42 50;
+  --fg: 252 239 230;
+  --fg-muted: 217 189 184;
+  --accent: 255 154 162;
+  --success: 111 224 203;
+  --success-soft: 18 64 58;
+  --warn-soft: 67 54 26;
+  --danger-soft: 74 32 39;
+  --glow-1: rgba(255, 159, 174, 0.1);
+  --glow-2: rgba(255, 207, 62, 0.08);
+  --glow-3: rgba(20, 165, 143, 0.1);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 12px 32px -16px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
 body {
   margin: 0;
   min-height: 100dvh;
   font-family: 'Be Vietnam Pro', sans-serif;
-  color: #3b0f18;
-  background-color: #fff4de;
+  color: rgb(var(--fg));
+  background-color: rgb(var(--page));
   background-image:
-    radial-gradient(circle at 12% 8%, rgba(255, 159, 174, 0.45), transparent 38%),
-    radial-gradient(circle at 92% 18%, rgba(255, 207, 62, 0.4), transparent 34%),
-    radial-gradient(circle at 70% 96%, rgba(20, 165, 143, 0.22), transparent 40%);
+    radial-gradient(circle at 12% 8%, var(--glow-1), transparent 38%),
+    radial-gradient(circle at 92% 18%, var(--glow-2), transparent 34%),
+    radial-gradient(circle at 70% 96%, var(--glow-3), transparent 40%);
   background-attachment: fixed;
 }
 
@@ -52,7 +94,6 @@ button:disabled {
 
 html {
   scroll-padding-top: 1rem;
-  color-scheme: light;
 }
 
 :focus-visible {
