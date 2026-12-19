@@ -2,18 +2,29 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Check, Copy, Link2, Share2 } from 'lucide-react'
 import { buildShareLink } from '@/lib/share'
-import { formatCode } from '@/lib/loc'
+import { linkFragment } from '@/lib/occasions'
+import { formatCode, type ContractVersion } from '@/lib/loc'
 import { t } from '@/i18n'
 import { QrCode } from './QrCode'
 import { ShareActions, type EnvelopeSummary } from './ShareActions'
 import { GhostButton } from './ui'
 
 /** Shows an envelope code, its QR code and share options (the secret travels in the #fragment only). */
-export function CodeCard({ id, secret, summary }: { id: bigint; secret: string; summary: EnvelopeSummary }) {
-  const code = formatCode(id, secret)
+export function CodeCard({
+  id,
+  secret,
+  summary,
+  version = 1,
+}: {
+  id: bigint
+  secret: string
+  summary: EnvelopeSummary
+  version?: ContractVersion
+}) {
+  const code = formatCode(id, secret, version)
   const [base, setBase] = useState<string>()
   const [copied, setCopied] = useState<'code' | 'link' | null>(null)
-  const link = base ? `${base}#${code}` : undefined
+  const link = base ? `${base}#${linkFragment(code, summary.occasion)}` : undefined
 
   useEffect(() => {
     let alive = true

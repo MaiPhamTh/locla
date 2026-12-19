@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { useAccount, usePublicClient, useReadContract, useReadContracts, useWriteContract } from 'wagmi'
+import { useAccount, usePublicClient, useReadContract, useReadContracts, useSignMessage, useWriteContract } from 'wagmi'
 import { useModal } from 'connectkit'
 import { toast } from 'sonner'
-import { ExternalLink, Inbox, KeyRound, Undo2, Users } from 'lucide-react'
-import { buildTxExplorerUrl } from '@/onchain-facts'
+import { Inbox, KeyRound, Undo2, Users } from 'lucide-react'
 import {
   CHAIN_ID,
   LOCLA_ADDRESS,
@@ -14,11 +13,15 @@ import {
   locLaAbi,
   type EnvelopeStatus,
 } from '@/lib/locla'
-import { loadReceived, loadSecret } from '@/lib/loc'
+import { getBackupSignature, restoreSecrets } from '@/lib/backupKey'
+import { loadSecret, saveSecret } from '@/lib/loc'
+import { loadOccasion } from '@/lib/occasions'
 import { usdc, useUsdc } from '@/hooks/useUsdc'
+import { computeStats, nowSeconds } from '@/lib/stats'
 import { LOCALE, t } from '@/i18n'
 import { ClaimsList } from './ClaimsList'
 import { CodeCard } from './CodeCard'
+import { SenderStats } from './SenderStats'
 import { Card, GhostButton, PrimaryButton } from './ui'
 
 const STATUS_CLS: Record<EnvelopeStatus, string> = {
@@ -43,6 +46,9 @@ export function MyEnvelopes() {
   const { setOpen } = useModal()
   const publicClient = usePublicClient({ chainId: CHAIN_ID })
   const { writeContractAsync } = useWriteContract()
+  const { signMessageAsync } = useSignMessage()
+  const [restoring, setRestoring] = useState(false)
+  const [, setRestoredTick] = useState(0)
   const { refetch: refetchBalance } = useUsdc()
   const [openId, setOpenId] = useState<bigint | null>(null)
   const [claimsId, setClaimsId] = useState<bigint | null>(null)
@@ -91,6 +97,33 @@ export function MyEnvelopes() {
     }
   }
 
+  const restore = async () => {
+    if (!address) return
+    setRestoring(true)
+    try {
+      const signature = await getBackupSignature(address, (message) => signMessageAsync({ message }))
+      const byId = new Map<bigint, `0x${string}`>()
+      ids.forEach((id, i) => {
+        const env = envsQuery.data?.[i]?.result
+        if (env) byId.set(id, env.claimSigner)
+      })
+      // Creation order is the order the contract returned them in.
+      const ordered = (idsQuery.data ?? []).flatMap((id) => {
+        const claimSigner = byId.get(id)
+        return claimSigner ? [{ id, claimSigner }] : []
+      })
+      const restored = restoreSecrets(signature, ordered)
+      for (const [id, secret] of restored) saveSecret(address, id, secret)
+      setRestoredTick((n) => n + 1)
+      if (restored.size > 0) toast.success(t.mine.restoredOk(restored.size))
+      else toast.info(t.mine.restoredNone)
+    } catch (err) {
+      toast.error(friendlyError(err, t.errors) || t.mine.restoreFailed)
+    } finally {
+      setRestoring(false)
+    }
+  }
+
   if (!isConnected || !address) {
     return (
       <Card className="space-y-4 text-center">
@@ -100,12 +133,23 @@ export function MyEnvelopes() {
     )
   }
 
-  const received = loadReceived(address)
+  const missingCodes = ids.length > 0 && !!envsQuery.data && ids.some((id) => !loadSecret(address, id))
+  const loadedEnvs = (envsQuery.data ?? []).flatMap((r) => (r.result ? [r.result] : []))
+  const stats = loadedEnvs.length > 0 ? computeStats(loadedEnvs, nowSeconds()) : null
 
   return (
     <div className="space-y-5">
+      {stats && <SenderStats stats={stats} />}
       <Card className="space-y-3">
         <h2 className="font-display text-lg font-extrabold">{t.mine.createdTitle}</h2>
+        {missingCodes && (
+          <div className="flex flex-col gap-3 rounded-2xl bg-warn-soft p-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-fg">{t.mine.restoreHint}</p>
+            <GhostButton onClick={() => void restore()} disabled={restoring} className="shrink-0">
+              {restoring ? t.mine.restoring : t.mine.restore}
+            </GhostButton>
+          </div>
+        )}
         {idsQuery.isLoading || (ids.length > 0 && envsQuery.isLoading) ? (
           <div className="h-24 animate-pulse rounded-2xl bg-surface-muted" />
         ) : ids.length === 0 ? (
@@ -116,7 +160,7 @@ export function MyEnvelopes() {
               const env = envsQuery.data?.[i]?.result
               if (!env) return null
               const status = envelopeStatus(env)
-                            const secret = loadSecret(address, id)
+              const secret = loadSecret(address, id)
               const canRefund = status === 'expired' && env.remainingAmount > 0n
               return (
                 <li key={id.toString()} className="rounded-2xl bg-surface-muted p-4">
@@ -188,6 +232,7 @@ export function MyEnvelopes() {
                           blessing: env.blessing,
                           slots: env.slots,
                           lucky: env.mode === MODE_LUCKY,
+                          occasion: loadOccasion(id),
                         }}
                       />
                     </div>
@@ -197,36 +242,6 @@ export function MyEnvelopes() {
             })}
           </ul>
         )}
-      </Card>
-
-      <Card className="space-y-3">
-        <h2 className="font-display text-lg font-extrabold">{t.mine.receivedTitle}</h2>
-        {received.length === 0 ? (
-          <EmptyState text={t.mine.emptyReceived} />
-        ) : (
-          <ul className="space-y-2">
-            {received.map((r) => (
-              <li key={r.txHash} className="flex items-center justify-between gap-3 rounded-2xl bg-surface-muted px-4 py-3">
-                <div>
-                  <p className="font-display font-extrabold tabular-nums text-success">+{usdc(BigInt(r.amountRaw))} USDC</p>
-                  <p className="text-xs text-fg-muted">
-                    {t.mine.receivedMeta(r.id, new Date(r.at).toLocaleDateString(LOCALE))}
-                  </p>
-                </div>
-                <a
-                  href={buildTxExplorerUrl(CHAIN_ID, r.txHash)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={t.common.viewTxNewTab}
-                  className="flex min-h-11 min-w-11 items-center justify-center text-success"
-                >
-                  <ExternalLink size={16} aria-hidden />
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="text-xs text-fg-muted">{t.mine.historyNote}</p>
       </Card>
     </div>
   )

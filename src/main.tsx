@@ -21,11 +21,13 @@ import { config } from './config'
 import { ThemedProviders } from './theme/ThemedProviders'
 import App from './App'
 import { installShareSync } from './lib/share'
+import { registerServiceWorker } from './lib/registerSw'
 import './index.css'
 
 const queryClient = new QueryClient()
 
 installShareSync()
+registerServiceWorker()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

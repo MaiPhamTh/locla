@@ -1,5 +1,6 @@
 import { t } from '@/i18n'
 import { QR_QUIET_ZONE, qrMatrix } from './qr'
+import { DEFAULT_OCCASION, PALETTES, type OccasionId } from './occasions'
 
 export interface CardInput {
   amountText: string
@@ -7,6 +8,9 @@ export interface CardInput {
   slots: number
   lucky: boolean
   code: string
+  occasion?: OccasionId
+  /** Token symbol shown under the amount. Defaults to USDC. */
+  symbol?: string
   /** Full claim link. It is encoded in the QR code. */
   link: string
 }
@@ -85,6 +89,8 @@ async function loadFonts() {
 /** Draws the shareable envelope card. The card carries the claim QR code, so treat it as private. */
 export async function renderEnvelopeCard(input: CardInput): Promise<Blob> {
   await loadFonts()
+  const occasion = input.occasion ?? DEFAULT_OCCASION
+  const palette = PALETTES[occasion]
   const canvas = document.createElement('canvas')
   canvas.width = W
   canvas.height = H
@@ -116,18 +122,18 @@ export async function renderEnvelopeCard(input: CardInput): Promise<Blob> {
   ctx.textAlign = 'right'
   ctx.fillStyle = C.inkSoft
   ctx.font = `600 28px ${SANS}`
-  ctx.fillText(t.card.heading, 960, 108)
+  ctx.fillText(t.occasions.cardHeading[occasion], 960, 108)
 
   // Envelope: back, flap, paper, front pocket
   const ex = 120
   const ey = 290
   const ew = 840
   const eh = 440
-  ctx.fillStyle = C.red700
+  ctx.fillStyle = palette.back
   roundRectPath(ctx, ex, ey, ew, eh, 40)
   ctx.fill()
 
-  ctx.fillStyle = C.red600
+  ctx.fillStyle = palette.flapTo
   ctx.beginPath()
   ctx.moveTo(ex + 20, ey + 6)
   ctx.lineTo(W / 2, ey - 130)
@@ -151,7 +157,7 @@ export async function renderEnvelopeCard(input: CardInput): Promise<Blob> {
   ctx.font = `800 86px ${SANS}`
   ctx.fillText(input.amountText, W / 2, py + 120)
   ctx.font = `700 30px ${SANS}`
-  ctx.fillText('USDC', W / 2, py + 164)
+  ctx.fillText(input.symbol ?? 'USDC', W / 2, py + 164)
   ctx.fillStyle = C.ink
   ctx.font = `600 34px ${SANS}`
   const blessing = input.blessing.trim() || t.card.fallbackBlessing
@@ -162,8 +168,8 @@ export async function renderEnvelopeCard(input: CardInput): Promise<Blob> {
   roundRectPath(ctx, ex, ey, ew, eh, 40)
   ctx.clip()
   const pocket = ctx.createLinearGradient(0, ey + 120, 0, ey + eh)
-  pocket.addColorStop(0, C.red400)
-  pocket.addColorStop(1, C.red500)
+  pocket.addColorStop(0, palette.pocketFrom)
+  pocket.addColorStop(1, palette.pocketTo)
   ctx.fillStyle = pocket
   ctx.beginPath()
   ctx.moveTo(ex, ey + 150)

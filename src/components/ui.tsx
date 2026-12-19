@@ -11,7 +11,7 @@ export function Card({ children, className }: { children: ReactNode; className?:
   )
 }
 
-export function Label({ children, hint, htmlFor }: { children: ReactNode; hint?: string; htmlFor?: string }) {
+export function Label({ children, hint, htmlFor, id }: { children: ReactNode; hint?: string; htmlFor?: string; id?: string }) {
   const text = 'text-xs font-bold uppercase tracking-[0.08em] text-fg-muted'
   return (
     <div className="mb-2 flex items-baseline justify-between gap-2">
@@ -20,7 +20,9 @@ export function Label({ children, hint, htmlFor }: { children: ReactNode; hint?:
           {children}
         </label>
       ) : (
-        <span className={text}>{children}</span>
+        <span id={id} className={text}>
+          {children}
+        </span>
       )}
       {hint && <span className="text-xs tabular-nums text-fg-muted">{hint}</span>}
     </div>

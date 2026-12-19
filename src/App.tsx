@@ -3,10 +3,11 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { Gift, Inbox, Sparkles } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Header } from '@/components/Header'
-import { CreateEnvelope } from '@/components/CreateEnvelope'
+import { SendTab } from '@/components/SendTab'
 import { ClaimEnvelope } from '@/components/ClaimEnvelope'
-import { MyEnvelopes } from '@/components/MyEnvelopes'
-import { LOCLA_ADDRESS } from '@/lib/locla'
+import { MineTab } from '@/components/MyKismetEnvelopes'
+import { useClaimNotifications } from '@/hooks/useClaimNotifications'
+import { KISMET_ADDRESS } from '@/lib/kismet'
 import { t } from '@/i18n'
 
 type Tab = 'create' | 'claim' | 'mine'
@@ -20,7 +21,7 @@ const TABS: { id: Tab; icon: typeof Gift }[] = [
 /** A share link carries the code in the #fragment: `#LUCK-12-ABCD-...`. */
 function codeFromHash(): string {
   const raw = decodeURIComponent(window.location.hash.replace(/^#/, ''))
-  return /^(?:LUCK|LOC)[-\s]/i.test(raw) ? raw : ''
+  return /^(?:KSM|LUCK|LOC)[-\s]/i.test(raw) ? raw : ''
 }
 
 export default function App() {
@@ -28,6 +29,7 @@ export default function App() {
   const [initialCode, setInitialCode] = useState(codeFromHash)
   const [tab, setTab] = useState<Tab>(initialCode ? 'claim' : 'create')
   const reduceMotion = useReducedMotion()
+  const { unseen } = useClaimNotifications(tab === 'mine')
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ create: null, claim: null, mine: null })
 
   useEffect(() => {
@@ -89,11 +91,19 @@ export default function App() {
             >
               <Icon size={16} aria-hidden />
               {labels[id]}
+              {id === 'mine' && unseen > 0 && tab !== 'mine' && (
+                <span
+                  aria-label={t.notify.unseenAria(unseen)}
+                  className="min-w-5 rounded-full bg-lixi-500 px-1.5 text-center text-[11px] font-bold leading-5 text-white"
+                >
+                  {unseen}
+                </span>
+              )}
             </button>
           ))}
         </div>
 
-        {!LOCLA_ADDRESS && (
+        {!KISMET_ADDRESS && (
           <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm font-medium text-accent">
             {t.app.noContract}
           </p>
@@ -108,9 +118,9 @@ export default function App() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
         >
-          {tab === 'create' && <CreateEnvelope />}
+          {tab === 'create' && <SendTab />}
           {tab === 'claim' && <ClaimEnvelope key={initialCode} initialCode={initialCode} />}
-          {tab === 'mine' && <MyEnvelopes />}
+          {tab === 'mine' && <MineTab />}
         </motion.div>
 
         <p className="px-2 text-center text-xs text-fg-muted">

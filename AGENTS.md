@@ -8,10 +8,13 @@ This is the **project memory** - what Arc Studio remembers about building this a
 
 ## What This App Does
 
-Kismet is a USDC lucky money envelope dapp on Arc Testnet. A creator funds an envelope and gets a code `LUCK-<id>-XXXX-XXXX-XXXX-XXXX` (legacy `LOC-` codes still parse); recipients enter the code (or open the share link, code in the `#fragment`) to claim.
+Kismet is a USDC lucky money envelope dapp on Arc Testnet. A creator funds an envelope (USDC or EURC) and gets a code `KSM-<id>-XXXX-XXXX-XXXX-XXXX` for the current contract, or `LUCK-<id>-...` for envelopes on the first contract (legacy `LOC-` also parses). An envelope reserved for one wallet has the bare code `KSM-<id>`. Recipients enter the code (or open the share link, code in the `#fragment`) to claim.
 
 ## Deployed Contracts
 
+- Kismet v2 (Arc Testnet, current): `0xb94f53d6c2d9f90b0770f915e52e7d7cde3b1a7d`, deploy tx `0x11f1dee377fd9861c72e5c7cb6cfb8958793c177bafc2a92df6c47ab01b5c074`, verified. In `.env` as `VITE_KISMET_ADDRESS` and `VITE_KISMET_DEPLOY_TX`; ABI in `src/lib/kismet-abi.ts` (regenerate from `contracts/out/Kismet.sol/Kismet.json` after a contract change). Allowed tokens (fixed at deploy): USDC `0x3600...0000` and EURC `0x89B50855Aa3bE2F677cD6303Cec089B5F319D72a`. Design: `contracts/Kismet-design.md`. Kinds: Shared (one code, Equal or Lucky), Locked (one wallet), PerCode (Merkle tree, one code per person, tree helper `src/lib/merkle.ts`, shared test vectors `contracts/test/vectors/merkle.json`). Review notes: Lucky is a deterministic sequence set by the creator's seed (accepted by design, documented in the contract); a final low-severity suggestion to add more data to revert errors was left as is. Slither reported only noise (zero-initialised locals, ignored third return of `tryRecover`, timestamp checks).
+- Envelope ids restart on each contract, so anything stored per envelope is scoped by contract version: `locla:*` keys are v1, `kismet:*` keys are v2 (`locla:secrets`, `kismet:secrets`, `kismet:gift:<owner>:<id>` for per-person secrets, `*:created:<id>`, `*:occasion:<id>`). Code prefix decides the contract (`parseCode().version`).
+- When adding a token, redeploy: the allowlist is a constructor argument. Add it to `src/lib/tokens.ts`.
 - LocLa (Arc Testnet): `0x8e3ea939373861ca323b0f124d133af9cfdabc55`, deploy tx `0x7fe578424847a6e00fae3a52b4625f6d0084b65f5c39cdab5e2efc1ba3fa79da`. Address is in `.env` as `VITE_LOCLA_ADDRESS`; ABI in `src/lib/locla-abi.ts` (regenerate from `contracts/out/LocLa.sol/LocLa.json` after any contract change).
 
 ## Design Notes
@@ -75,3 +78,15 @@ Rule for every prompt that adds or changes anything visible (pages, components, 
 bun install
 bun run dev
 ```
+
+## Group A upgrades (occasions, recoverable codes, gift list, QR scanner, bridge, PWA)
+
+- Occasions: `src/lib/occasions.ts` holds the templates (palette, seal word via `t.occasions`). The template travels in the share link as `#LUCK-...&t=<id>` and is parsed by `parseCode`. It is cosmetic only. Envelope colours are fixed brand colours (not theme tokens).
+- Recoverable codes: `src/lib/backupKey.ts`. The code secret comes from a wallet signature of a fixed message (index = the envelope's position in `envelopesOf`). Restore always verifies against the onchain `claimSigner`. The signature stays in memory only. Old random-code envelopes cannot be restored.
+- Gift list: `src/lib/giftList.ts` (parsing, CSV with formula-injection protection) and `GiftList.tsx`. One approval for the total, then one single-spot envelope per person, sequentially.
+- Notifications and stats: `useClaimNotifications` (derives unseen claims from `localStorage` `locla:seen:<owner>`), `src/lib/stats.ts`.
+- QR scanner: `QrScanner.tsx` (lazy). Native `BarcodeDetector`, `jsqr` fallback. Only Kismet codes are accepted (`src/lib/qrPayload.ts`).
+- Add funds: `src/lib/bridge.ts` (Bridge Kit, lazy). Uses Circle's forwarding service, so only the source chain needs gas. `src/lib/walletChains.ts` adds a missing chain to the wallet before switching.
+- Bundle: `vite.deploy.config.ts` puts everything reachable from the first page in one `vendor` chunk (ConnectKit needs that) and everything only loaded on demand in `on-demand`. Always run `bun run build:deploy && bun run smoke` after dependency changes. If a deployed site is ever blank, rebuild with `CHUNKS=single bun run build:deploy` as the fallback.
+- PWA: `public/manifest.webmanifest`, `public/sw.js` (pages network first, hashed assets cache first, same-origin GET only), registered in production by `src/lib/registerSw.ts`. Bump `CACHE` in `sw.js` if the caching rules change.
+- Safety net: before bulk-editing a file with a script, never open it for writing before reading it (a truncated file can be restored with `git checkout HEAD -- <file>` only if the work is committed).

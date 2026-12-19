@@ -17,6 +17,8 @@ function readTokens(selector: string): Record<string, Rgb> {
   return tokens
 }
 
+import { OCCASION_IDS, PALETTES } from '../src/lib/occasions'
+
 const hex = (value: string): Rgb => [
   parseInt(value.slice(1, 3), 16),
   parseInt(value.slice(3, 5), 16),
@@ -93,6 +95,13 @@ describe.each(['light', 'dark'] as const)('%s theme text contrast', (name) => {
 })
 
 describe('fixed brand pairs (same in both themes)', () => {
+  test('every occasion seal word is readable on the gold seal', () => {
+    const gold300 = hex('#FFCF3E')
+    for (const id of OCCASION_IDS) {
+      expect(contrast(hex(PALETTES[id].sealText), gold300), id).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
   test('white on the red button and the selected jade option', () => {
     expect(contrast(fixed.white, fixed.lixi500)).toBeGreaterThanOrEqual(4.5)
     expect(contrast(fixed.white, fixed.jade700)).toBeGreaterThanOrEqual(4.5)

@@ -13,11 +13,14 @@
     "check": "bash scripts/check.sh",
     "contracts:build": "forge build",
     "contracts:test": "forge test",
-    "test": "bun test tests"
+    "test": "bun test tests",
+    "build:deploy": "vite build --config vite.deploy.config.ts",
+    "smoke": "bun scripts/smoke-dist.ts"
   },
   "dependencies": {
     "@circle-fin/adapter-viem-v2": "^1.19.2",
     "@circle-fin/app-kit": "^1.18.0",
+    "@circle-fin/bridge-kit": "^1.17.6",
     "@circle-fin/developer-controlled-wallets": "^10.8.1",
     "@circle-fin/modular-wallets-core": "^1.0.16",
     "@circle-fin/smart-contract-platform": "^10.8.1",
@@ -29,6 +32,7 @@
     "clsx": "^2.1.1",
     "connectkit": "^1.9.2",
     "framer-motion": "^11.15.0",
+    "jsqr": "^1.4.0",
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -42,6 +46,8 @@
     "viem": "2.57.5"
   },
   "devDependencies": {
+    "@happy-dom/global-registrator": "^21.0.4",
+    "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^24.0.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",

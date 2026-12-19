@@ -3,12 +3,22 @@ import { buildAddressExplorerUrl, buildTxExplorerUrl } from '@/onchain-facts'
 import { CHAIN_ID, shortAddress } from '@/lib/locla'
 import { luckiestIndex } from '@/lib/claims'
 import { useEnvelopeClaims } from '@/hooks/useEnvelopeClaims'
-import { usdc } from '@/hooks/useUsdc'
+import { USDC_TOKEN, formatToken, type TokenInfo } from '@/lib/tokens'
 import { LOCALE, t } from '@/i18n'
 
 /** Who claimed an envelope, in claim order. Reads the public `EnvelopeClaimed` events. */
-export function ClaimsList({ id, mode }: { id: bigint; mode: number }) {
-  const claims = useEnvelopeClaims(id, true)
+export function ClaimsList({
+  id,
+  mode,
+  version = 1,
+  token = USDC_TOKEN,
+}: {
+  id: bigint
+  mode: number
+  version?: 1 | 2
+  token?: TokenInfo
+}) {
+  const claims = useEnvelopeClaims(id, true, version)
 
   if (claims.isLoading) {
     return <div role="status" aria-label={t.claimsList.loading} className="h-16 animate-pulse rounded-2xl bg-surface" />
@@ -67,7 +77,7 @@ export function ClaimsList({ id, mode }: { id: bigint; mode: number }) {
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <span className="font-display font-extrabold tabular-nums text-success">+{usdc(c.amount)} USDC</span>
+            <span className="font-display font-extrabold tabular-nums text-success">+{formatToken(c.amount, token)} {token.symbol}</span>
             <a
               href={buildTxExplorerUrl(CHAIN_ID, c.txHash)}
               target="_blank"

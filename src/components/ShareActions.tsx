@@ -4,6 +4,7 @@ import { Download, Mail, Megaphone, MessageCircle, MessageSquare, Send, Share2 }
 import { renderEnvelopeCard } from '@/lib/envelopeCard'
 import { privateIntent, publicXIntent, type PrivateChannel } from '@/lib/shareIntents'
 import { t } from '@/i18n'
+import type { OccasionId } from '@/lib/occasions'
 import { GhostButton } from './ui'
 
 export interface EnvelopeSummary {
@@ -11,6 +12,8 @@ export interface EnvelopeSummary {
   blessing: string
   slots: number
   lucky: boolean
+  occasion: OccasionId
+  symbol?: string
 }
 
 const linkClass =
@@ -48,13 +51,13 @@ interface Props {
 export function ShareActions({ id, code, appLink, claimLink, summary }: Props) {
   const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null)
   const [imageError, setImageError] = useState(false)
-  const { amountText, blessing, slots, lucky } = summary
+  const { amountText, blessing, slots, lucky, occasion, symbol } = summary
 
   useEffect(() => {
     if (!claimLink) return
     let alive = true
     let objectUrl: string | undefined
-    renderEnvelopeCard({ amountText, blessing, slots, lucky, code, link: claimLink })
+    renderEnvelopeCard({ amountText, blessing, slots, lucky, occasion, symbol, code, link: claimLink })
       .then((blob) => {
         if (!alive) return
         objectUrl = URL.createObjectURL(blob)
@@ -68,7 +71,7 @@ export function ShareActions({ id, code, appLink, claimLink, summary }: Props) {
       alive = false
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [claimLink, code, amountText, blessing, slots, lucky])
+  }, [claimLink, code, amountText, blessing, slots, lucky, occasion, symbol])
 
   const fileName = `kismet-envelope-${id.toString()}.png`
 
